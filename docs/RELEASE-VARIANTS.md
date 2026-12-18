@@ -18,6 +18,7 @@ Do not confuse with AX6S, AX6000, expanded NAND layouts or alternate U-Boot part
 | nftables TProxy kernel module | **No** | **Yes** |
 | LuCI browser terminal (luci-app-ttyd + ttyd) | **No** | **Yes** |
 | LuCI File Manager (file upload/download) | **No** | **Yes** |
+| Scheduled Reboot (`luci-app-autoreboot`, off by default) | **No** | **Yes** |
 | Scheduled Tasks / Cron web page | Already provided by LuCI | Already provided by LuCI |
 | Backup / Restore / Flash web page | Already provided by LuCI | Already provided by LuCI |
 | VLESS Reality / Shadowsocks | **No proxy client** | **Target features (runtime verification needed)** |
@@ -31,7 +32,8 @@ build checks the **actual installed manifest**, not just the requested config.
 Only Plus requests `luci-app-filemanager` from upstream LuCI.
 Both builds already have LuCI's Scheduled Tasks (cron UI) and
 Backup / Flash Firmware interfaces. Scheduled reboot is **not enabled
-by default**: users may create a cron entry in the UI.
+by default**: Plus includes ImmortalWrt's `luci-app-autoreboot`.
+Check the time zone, NTP sync and existing cron jobs before enabling it.
 
 **Critical stock AX6 safety constraint:** the stock-profile upgrade hook
 chooses the partition based on `flag_boot_rootfs`; do not claim the

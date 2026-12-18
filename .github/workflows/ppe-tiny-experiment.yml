@@ -25,6 +25,10 @@ concurrency:
   group: ax6-ppe-tiny-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Match the vetted kernel revision in release-variants.yml.
+env:
+  PPE_SOURCE_SHA: 7d65a3ed836a0071e2f19a5944682f457e02efe0
+
 jobs:
   source-guard:
     name: PPE Tiny Plus source/feed/Kconfig check
@@ -40,7 +44,11 @@ jobs:
           sudo apt-get install -y --no-install-recommends git gawk gettext python3
       - name: Clone PPE source
         run: |
-          git clone --depth 1 --single-branch --branch ppe-nss https://github.com/JuliusBairaktaris/openwrt-ppe-nss.git ppe-source
+          git init -q ppe-source
+          git -C ppe-source remote add origin https://github.com/JuliusBairaktaris/openwrt-ppe-nss.git
+          git -C ppe-source fetch --depth=1 origin "$PPE_SOURCE_SHA"
+          git -C ppe-source checkout --detach "$PPE_SOURCE_SHA"
+          [[ "$(git -C ppe-source rev-parse HEAD)" == "$PPE_SOURCE_SHA" ]]
       - name: Record pinned PPE source
         id: version
         run: echo "ppe_sha=$(git -C ppe-source rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -90,11 +98,15 @@ jobs:
           sudo apt-get clean
       - name: Clone SAME PPE source as source guard
         run: |
-          git clone --depth 1 --single-branch --branch ppe-nss https://github.com/JuliusBairaktaris/openwrt-ppe-nss.git ppe-source
+          git init -q ppe-source
+          git -C ppe-source remote add origin https://github.com/JuliusBairaktaris/openwrt-ppe-nss.git
+          git -C ppe-source fetch --depth=1 origin "$PPE_SOURCE_SHA"
+          git -C ppe-source checkout --detach "$PPE_SOURCE_SHA"
+          [[ "$(git -C ppe-source rev-parse HEAD)" == "$PPE_SOURCE_SHA" ]]
           actual="$(git -C ppe-source rev-parse HEAD)"
           expected='${{ needs.source-guard.outputs.ppe_sha }}'
           [[ -n "$expected" && "$actual" == "$expected" ]] || {
-            echo "ERROR: upstream PPE branch changed since preflight; rerun." >&2
+            echo "ERROR: PPE source differs from preflight." >&2
             exit 1
           }
           mkdir -p ppe-tiny-report

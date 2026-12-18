@@ -44,15 +44,15 @@ for pkg in sing-box xray-core luci-app-ssr-plus kmod-qca-nss-drv-64 \
   if has "$pkg"; then echo "ERROR: prohibited package $pkg in $variant" >&2; exit 1; fi
 done
 
-# The interactive terminal is restricted to Plus, but not a proxy package.
-terminal_packages=(luci-app-ttyd ttyd luci-app-filemanager)
+# Plus-only LuCI utilities and their dependencies.
+plus_utilities=(luci-app-ttyd ttyd luci-app-filemanager luci-app-autoreboot)
 if [[ "$variant" == tiny-plus ]]; then
-  for pkg in "${terminal_packages[@]}"; do
+  for pkg in "${plus_utilities[@]}" luci-mod-system; do
     if ! has "$pkg"; then echo "ERROR: Tiny Plus requires $pkg" >&2; exit 1; fi
   done
 else
-  for pkg in "${terminal_packages[@]}"; do
-    if has "$pkg"; then echo "ERROR: Tiny must not install terminal package $pkg" >&2; exit 1; fi
+  for pkg in "${plus_utilities[@]}"; do
+    if has "$pkg"; then echo "ERROR: Tiny must not install Plus utility $pkg" >&2; exit 1; fi
   done
 fi
 

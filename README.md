@@ -43,6 +43,7 @@ Redmi AX6 搭载高通 IPQ8071A。我们的固件以 **Linux 6.18 + PPE / EDMA +
 | VLESS Reality / Shadowsocks | — | ✅ |
 | nftables TProxy | — | ✅ |
 | LuCI 网页终端（ttyd） | — | ✅ |
+| LuCI 定时重启（默认关闭） | — | ✅ |
 | LuCI 文件管理与上传下载 | — | ✅ |
 | 系统计划任务（Cron） | ✅ | ✅ |
 | 配置备份、恢复与固件升级页面 | ✅ | ✅ |
@@ -117,7 +118,7 @@ uci commit dhcp
 0 5 * * 0 /sbin/reboot
 ```
 
-默认不安排定时重启。Tiny Plus 另外提供网页终端和文件管理器。
+默认不安排定时重启。Tiny Plus 另外提供网页终端、文件管理器和定时重启插件。启用前请确认时区和 NTP 同步正常，避免与已有 cron 任务重复。
 
 ## 编译
 
