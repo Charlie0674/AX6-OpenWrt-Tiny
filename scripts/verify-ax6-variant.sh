@@ -38,9 +38,14 @@ if [[ "$stage" == config ]]; then
   for opt in CONFIG_TARGET_qualcommax_ipq807x_DEVICE_redmi_ax6=y CONFIG_TARGET_MULTI_PROFILE=y; do
     if grep -Fqx "$opt" "$file"; then echo "ERROR: forbidden: $opt" >&2; exit 1; fi
   done
+  if [[ "$variant" == tiny-plus ]]; then
+    req 'CONFIG_PACKAGE_luci-theme-tide=m'
+  elif grep -Fqx 'CONFIG_PACKAGE_luci-theme-tide=m' "$file"; then
+    echo 'ERROR: the Tide APK is built only with Tiny Plus' >&2; exit 1
+  fi
 fi
 for pkg in sing-box xray-core luci-app-ssr-plus kmod-qca-nss-drv-64 \
-           qca-nss-ecm kmod-shortcut-fe luci-app-turboacc; do
+           qca-nss-ecm kmod-shortcut-fe luci-app-turboacc luci-theme-tide tide-kit; do
   if has "$pkg"; then echo "ERROR: prohibited package $pkg in $variant" >&2; exit 1; fi
 done
 

@@ -1,0 +1,31 @@
+#!/bin/sh
+# Installing the separate helper opts into these initial settings once.
+mkdir -p /etc/crontabs
+line='17 4 * * * /usr/libexec/tide-filter sync # tide-kit'
+if ! grep -qxF "$line" /etc/crontabs/root 2>/dev/null; then
+	printf '\n%s\n' "$line" >> /etc/crontabs/root || exit 1
+	/etc/init.d/cron enabled || /etc/init.d/cron enable
+	/etc/init.d/cron restart
+fi
+/etc/init.d/tidekit enable
+[ "$(uci -q get tidekit.settings.seeded)" = 1 ] && exit 0
+hp=/etc/homeproxy/resources
+mode=$(uci -q get homeproxy.config.routing_mode)
+case "$mode" in
+ gfwlist|bypass_mainland_china|global)
+	if [ -x /etc/init.d/homeproxy ] && [ -z "$(uci -q changes homeproxy)" ]; then
+		mkdir -p "$hp" || exit 1
+		# Seed empty native lists only. Never replace a manual policy.
+		if [ ! -s "$hp/proxy_list.txt" ] && [ ! -s "$hp/direct_list.txt" ]; then
+			printf '%s\n' chatgpt.com openai.com oaistatic.com oaiusercontent.com > "$hp/proxy_list.txt" || exit 1
+		fi
+		# Tiny Plus already ships redirect_tproxy and same. Fill missing options.
+		case "$(uci -q get homeproxy.config.proxy_mode)" in
+		 '') [ -e /sys/module/nft_tproxy ] && uci set homeproxy.config.proxy_mode=redirect_tproxy ;;
+		esac
+		[ -n "$(uci -q get homeproxy.config.main_udp_node)" ] || uci set homeproxy.config.main_udp_node=same
+		uci commit homeproxy || exit 1
+	fi ;;
+esac
+uci set tidekit.settings.seeded=1
+uci commit tidekit

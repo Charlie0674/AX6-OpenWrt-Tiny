@@ -1,0 +1,82 @@
+{# Read the optional Tiny Plus appearance settings without changing them. #}
+{%
+	import * as fs from 'fs';
+	import { cursor } from 'uci';
+
+	const dir = '/luci-static/argon/background/';
+	let src, video = false, center = false, glass, night, color, dark;
+	function number(v, limit, fallback) {
+		return type(v) == 'string' && match(v, /^[0-9]+([.][0-9]+)?$/) && +v <= limit ? +v : fallback;
+	}
+	function tint(v, base) {
+		return type(v) == 'string' && match(v, /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/) && lc(v) != base ? v : null;
+	}
+	function ink(c) {
+		const n = length(c) == 4 ? 1 : 2;
+		const rgb = i => int(substr(c, 1 + n * i, n), 16) * (n == 1 ? 17 : 1);
+		return rgb(0)*3 + rgb(1)*6 + rgb(2) > 1280 ? '#061521' : '#fff';
+	}
+	if (fs.access('/etc/config/argon')) {
+		try {
+			const cfg = cursor();
+			const get = k => cfg.get_first('argon', 'global', k);
+			center = get('login_style') == 'centered';
+			color = tint(get('primary'), '#5e72e4');
+			dark = get('dark_primary_mode') == 'custom' ? tint(get('dark_primary'), '') : color;
+			glass = [number(get('transparency'), 1, 0.5), number(get('blur'), 100, 10)];
+			night = get('dark_glass_mode') == 'custom' ?
+				[number(get('transparency_dark'), 1, 0.5), number(get('blur_dark'), 100, 10)] : glass;
+			const source = get('online_wallpaper') ?? (get('bing_background') == '1' ? 'bing' : 'none');
+			if (source && source != 'none') {
+				const url = ubus.call('luci.argon_wallpaper', 'get_url')?.url;
+				if (type(url) == 'string' && match(url, /^https:\/\/[a-zA-Z0-9.-]+(:[0-9]+)?\/[^[:space:]"'<>\\]*$/))
+					src = url;
+			}
+		} catch (e) {}
+	}
+	if (!src && fs.lstat('/www/luci-static/argon/background')?.type == 'directory') {
+		const files = [];
+		for (let name in (fs.lsdir('/www' + dir) ?? [])) {
+			if (!match(lc(name), /^.*[.](jpe?g|png|webp|gif|mp4|webm)$/) || substr(name, 0, 1) == '.') continue;
+			const info = fs.lstat('/www' + dir + name);
+			if (info?.type == 'file' && info.size > 0) push(files, name);
+		}
+		if (length(files)) {
+			const name = files[time() % length(files)];
+			src = dir + http.urlencode(name);
+			video = !!match(lc(name), /[.](mp4|webm)$/);
+		}
+	}
+%}
+{% if (center || glass || color || dark): %}
+<style>
+{% if (center): %}
+#harbor form{grid-column:1/-1;justify-self:center;width:min(100%,420px)}
+{% endif %}
+{% if (glass && (src || glass[0] != 0.5 || glass[1] != 10 || night[0] != 0.5 || night[1] != 10)): %}
+#harbor form{--panel:rgba(255,255,255,{{ glass[0] }});--blur:{{ glass[1] }}px;-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
+[data-darkmode=true] #harbor form{--panel:rgba(16,37,53,{{ night[0] }});--blur:{{ night[1] }}px}
+{% endif %}
+{% if (color): %}#harbor button[type=submit]{background:{{ color }};color:{{ ink(color) }}}{% endif %}
+{% if (dark): %}[data-darkmode=true] #harbor button[type=submit]{background:{{ dark }};color:{{ ink(dark) }}}{% endif %}
+</style>
+{% endif %}
+{% if (video): %}
+<video class="scenery" muted playsinline autoplay loop src="{{ entityencode(src, true) }}" onerror="this.remove()"></video>
+<button id="film" type="button" aria-label="暂停背景视频" onclick="const v=this.previousElementSibling;if(v.paused)v.play();else v.pause()">Ⅱ</button>
+<script>
+(() => {
+ const b=document.getElementById('film'),v=b.previousElementSibling
+ if(!v?.matches('video')){b.remove();return}
+ v.onplay=v.onpause=()=>{
+  b.textContent=v.paused?'▶':'Ⅱ'
+  b.setAttribute('aria-label',v.paused?'播放背景视频':'暂停背景视频')
+ }
+ v.onerror=()=>{v.remove();b.remove()}
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){v.autoplay=false;v.pause()}
+ v.onpause()
+})()
+</script>
+{% elif (src): %}
+<img class="scenery" src="{{ entityencode(src, true) }}" referrerpolicy="no-referrer" onerror="this.remove()" alt="">
+{% endif %}

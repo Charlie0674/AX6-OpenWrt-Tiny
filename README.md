@@ -146,6 +146,14 @@ make -j2 V=sc
 
 Tiny 版本请改用 [`configs/redmi-ax6-ppe-tiny-stock.config`](configs/redmi-ax6-ppe-tiny-stock.config)，校验命令的 `tiny-plus` 相应改成 `tiny`。系统需要预先安装 OpenWrt 的编译依赖，具体配置与发布流程以 [`release-variants.yml`](.github/workflows/release-variants.yml) 为准。
 
+### 可选 Tide 海潮主题
+
+Tiny Plus 会单独构建 `luci-theme-tide` 2.8 的 APK。构建成功后，可在对应的 `ax6-release-tiny-plus-*` Actions 产物中找到 APK 和 SHA256 校验值。本地编译的 APK 位于 `bin/` 的软件包目录下。请使用与当前 Tiny Plus 固件构建匹配、由系统信任的 APK。
+
+安装后，在 LuCI「系统 → 系统 → 语言和界面」选择 Tide。主题提供明暗模式、网络概览和登录页，可读取已有 Argon 外观配置。可在同一位置切回 Argon。
+
+`tide-kit` 是独立的可选辅助包。自定义构建可通过 `make menuconfig` 将它选为 `M`。安装后会启用定时更新 AdAway 列表，并在符合条件时初始化空的 HomeProxy 规则列表。
+
 ## 仓库结构
 
 ```text
@@ -153,6 +161,7 @@ Tiny 版本请改用 [`configs/redmi-ax6-ppe-tiny-stock.config`](configs/redmi-a
 configs/             Tiny / Tiny Plus 及实验版配置
 scripts/             源码适配、feeds 准备、校验与产物整理
 files/               固件首次启动配置
+packages/            Tide 主题和可选辅助包源码
 patches/             历史构建所需补丁
 docs/                构建、功能、硬件加速与刷机说明
 tests/               构建脚本与配置检查

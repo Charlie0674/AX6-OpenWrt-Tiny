@@ -12,6 +12,7 @@ on:
       - 'scripts/stage-ax6-variant.sh'
       - 'scripts/check-stock-image.py'
       - 'files/**'
+      - 'packages/**'
       - '.gitattributes'
   workflow_dispatch:
     inputs:
@@ -115,6 +116,23 @@ jobs:
           cp ../reports/FEED-SHAS.txt ../staged/'${{ matrix.variant }}'/
           cp ../reports/IMMORTALWRT-LUCI-SHA.txt ../staged/'${{ matrix.variant }}'/
           cp ../reports/build.config ../staged/'${{ matrix.variant }}'/build.config
+
+      - name: Stage optional Tide APK
+        if: matrix.variant == 'tiny-plus'
+        working-directory: ppe-source
+        run: |
+          shopt -s nullglob
+          tide=(
+            bin/targets/qualcommax/ipq807x/packages/luci-theme-tide-*.apk
+            bin/packages/*/*/luci-theme-tide-*.apk
+          )
+          if (( ${#tide[@]} != 1 )) || [[ ! -s "${tide[0]}" ]]; then
+            echo 'ERROR: expected exactly one nonempty luci-theme-tide APK' >&2
+            exit 1
+          fi
+          cp "${tide[0]}" ../staged/tiny-plus/
+          cd ../staged/tiny-plus
+          sha256sum "${tide[0]##*/}" >> SHA256SUMS-tiny-plus
 
       - name: Upload variant for PR review or release assembly
         uses: actions/upload-artifact@v7.0.2

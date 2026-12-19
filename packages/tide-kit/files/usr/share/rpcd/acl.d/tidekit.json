@@ -1,0 +1,7 @@
+{
+ "tidekit": {
+  "description": "Manage Tide subscription and wireless preset preferences",
+  "read": { "uci": ["tidekit"], "file": {"/var/run/tide-filter.status": ["read"]} },
+  "write": { "uci": ["tidekit"] }
+ }
+}

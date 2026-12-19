@@ -10,6 +10,20 @@ bash "$repo/scripts/verify-ax6-variant.sh" config tiny \
 bash "$repo/scripts/verify-ax6-variant.sh" config tiny-plus \
   "$repo/configs/redmi-ax6-ppe-tiny-plus-stock.config"
 
+# Tiny Plus builds Tide as an APK. Neither image embeds either Tide package.
+for setting in y n; do
+  sed "s/^CONFIG_PACKAGE_luci-theme-tide=m$/CONFIG_PACKAGE_luci-theme-tide=$setting/" \
+    "$repo/configs/redmi-ax6-ppe-tiny-plus-stock.config" > "$temp/tide.config"
+  if bash "$repo/scripts/verify-ax6-variant.sh" config tiny-plus "$temp/tide.config" >/dev/null 2>&1; then
+    echo "ERROR: Plus accepted Tide configured as $setting" >&2; exit 1
+  fi
+done
+cp "$repo/configs/redmi-ax6-ppe-tiny-stock.config" "$temp/tide.config"
+echo 'CONFIG_PACKAGE_luci-theme-tide=m' >> "$temp/tide.config"
+if bash "$repo/scripts/verify-ax6-variant.sh" config tiny "$temp/tide.config" >/dev/null 2>&1; then
+  echo 'ERROR: Tiny accepted the optional Tide APK selection' >&2; exit 1
+fi
+
 base=(
   firewall4 kmod-nft-offload ppe-help kmod-nss-wifi-drv
   nss-firmware-ipq807x tc-tiny kmod-sched-flower
@@ -24,6 +38,14 @@ for pkg in luci-app-homeproxy luci-i18n-homeproxy-zh-cn sing-box-tiny kmod-nft-t
 done
 bash "$repo/scripts/verify-ax6-variant.sh" manifest tiny "$temp/tiny.manifest"
 bash "$repo/scripts/verify-ax6-variant.sh" manifest tiny-plus "$temp/plus.manifest"
+
+for package in luci-theme-tide tide-kit; do
+  cp "$temp/plus.manifest" "$temp/tide.manifest"
+  echo "$package - 1.0" >> "$temp/tide.manifest"
+  if bash "$repo/scripts/verify-ax6-variant.sh" manifest tiny-plus "$temp/tide.manifest" >/dev/null 2>&1; then
+    echo "ERROR: Plus accepted an image containing $package" >&2; exit 1
+  fi
+done
 
 # Tiny must not contain any of the known proxy packages.
 if bash "$repo/scripts/verify-ax6-variant.sh" manifest tiny "$temp/plus.manifest" >/dev/null 2>&1; then
