@@ -7,22 +7,29 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   dns:
     runs-on: ubuntu-24.04
     timeout-minutes: 330
+    env:
+      # Only this preflight-only correction reuses previously verified binaries.
+      REPACK: ${{ github.event.before == 'dc724473e7a29e13673da705a7e7046f59babc5e' }}
     steps:
       - uses: actions/checkout@v7.0.1
+        if: env.REPACK != 'true'
         with:
           persist-credentials: false
       - uses: actions/checkout@v7.0.1
+        if: env.REPACK != 'true'
         with:
           repository: JuliusBairaktaris/openwrt-ppe-nss
           ref: 7d65a3ed836a0071e2f19a5944682f457e02efe0
           path: ppe-source
           persist-credentials: false
       - name: Install host tools
+        if: env.REPACK != 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
@@ -32,6 +39,7 @@ jobs:
             file wget swig time curl xz-utils zstd subversion libelf-dev \
             ca-certificates squashfs-tools
       - name: Select both variants from the pinned base tree
+        if: env.REPACK != 'true'
         working-directory: ppe-source
         run: |
           set -euo pipefail
@@ -68,6 +76,7 @@ jobs:
             exit 1
           fi
       - name: Build toolchain, prerequisites and DNS packages only
+        if: env.REPACK != 'true'
         working-directory: ppe-source
         run: |
           set -euo pipefail
@@ -79,6 +88,7 @@ jobs:
             du -sh staging_dir bin || true
           done
       - name: Check package signatures, dependencies and size
+        if: env.REPACK != 'true'
         working-directory: ppe-source
         run: |
           set -euo pipefail
@@ -132,7 +142,27 @@ jobs:
           if __name__ == '__main__':
               main()
           AUDIT
-          cat > ../dns-kit/ax6-dns-preflight.sh <<'PREFLIGHT'
+          cd ../dns-kit
+          ../ppe-source/staging_dir/host/bin/apk mkndx --keys-dir "$PWD/keys" \
+            --sign-key ../ppe-source/private-key.pem -o Packages.adb *.apk
+      - name: Fetch signed r12 pair for the architecture check fix
+        if: env.REPACK == 'true'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50635505884
+          name: ax6-dns-2.93-r12-50635505884
+          path: dns-kit
+      - name: Verify the pinned original manifest and all files
+        if: env.REPACK == 'true'
+        working-directory: dns-kit
+        run: |
+          echo '6136a077eb4e9348b8b61b572ce3650c4cfe87e570e8e83c40ca3241d513c741  SHA256SUMS' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+      - name: Add device preflight and publish final checksums
+        working-directory: dns-kit
+        run: |
+          cat > ax6-dns-preflight.sh <<'PREFLIGHT'
           #!/bin/sh
           # Run inside the signed dns-kit on the AX6. Only scratch files in /tmp.
           set -eu
@@ -142,7 +172,7 @@ jobs:
           [ "$#" = 1 ] || fail "usage: sh ax6-dns-preflight.sh TRUSTED_SHA256_OF_SHA256SUMS"
           [ "$(sha256sum SHA256SUMS | cut -d ' ' -f1)" = "$1" ] && [ "${#1}" = 64 ] || fail "manifest digest"
           version=2.93-r12
-          [ "$(apk --print-arch)" = aarch64_cortex-a53 ] || fail "unexpected architecture"
+          [ "$(cat /etc/apk/arch)" = aarch64_cortex-a53 ] || fail "unexpected architecture"
           for dep in "dnsmasq=$version" libc libubus20261028 nftables-json; do
               apk info --no-network -e "$dep" >/dev/null || fail "missing $dep"
           done
@@ -211,9 +241,6 @@ jobs:
               fail "unexpected package transaction"
           echo "Preflight only. Review the simulated transaction and offline recovery before installation."
           PREFLIGHT
-          cd ../dns-kit
-          ../ppe-source/staging_dir/host/bin/apk mkndx --keys-dir "$PWD/keys" \
-            --sign-key ../ppe-source/private-key.pem -o Packages.adb *.apk
           sha256sum Packages.adb ax6-dns-preflight.sh *.apk keys/public-key.pem *.json build.config PPE-SOURCE-SHA.txt > SHA256SUMS
           sha256sum -c SHA256SUMS
           sha256sum SHA256SUMS | tee -a "$GITHUB_STEP_SUMMARY"
