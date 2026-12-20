@@ -63,11 +63,25 @@ fi
 
 proxy_packages=(luci-app-homeproxy luci-i18n-homeproxy-zh-cn sing-box-tiny kmod-nft-tproxy)
 if [[ "$variant" == tiny-plus ]]; then
+  # Check built-ins after defconfig and the actual contents after packaging.
+  if ! has dnsmasq-full || ! has nftables-json || has dnsmasq || has dnsmasq-dhcpv6; then
+    echo "ERROR: Tiny Plus requires only dnsmasq-full and its nftables-json backend" >&2
+    exit 1
+  fi
+  if [[ "$stage" == config ]]; then
+    req CONFIG_PACKAGE_dnsmasq_full_nftset=y
+    req CONFIG_PACKAGE_dnsmasq_full_dhcp=y
+    if grep -Eq '^CONFIG_PACKAGE_(dnsmasq(-dhcpv6)?=m|dnsmasq_full_(conntrack|ipset|dnssec|dhcpv6|auth)=[my])$' "$file"; then
+      echo "ERROR: extra dnsmasq variant or feature in Tiny Plus" >&2
+      exit 1
+    fi
+  fi
   for pkg in "${proxy_packages[@]}"; do
     if ! has "$pkg"; then echo "ERROR: Tiny Plus requires $pkg" >&2; exit 1; fi
   done
 else
   forbidden=(
+    dnsmasq-full
     "${proxy_packages[@]}" shadowsocks-rust-sslocal shadowsocks-rust-ssserver
     v2ray-plugin trojan dns2socks dns2tcp
     luci-app-passwall luci-app-passwall2 luci-app-openclash

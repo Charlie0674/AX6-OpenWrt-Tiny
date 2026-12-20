@@ -7,13 +7,38 @@ python3 -m py_compile "$repo/scripts/check-stock-image.py"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/scripts" "$work/feeds/luci/applications/luci-app-homeproxy"
+mkdir -p "$work/feeds/packages/net/sing-box"
+printf 'PKG_VERSION:=1.12.0\n' > "$work/feeds/packages/net/sing-box/Makefile"
 # Mock an upstream revision where OpenWrt PR #26444 has already been merged.
 # Real builds must apply the patch (or detect it is already present).
 printf '# Re-emitted deps carry the pre-rank\n' > "$work/scripts/package-metadata.pl"
 printf '#!/bin/sh\nexit 0\n' > "$work/scripts/feeds"
 chmod +x "$work/scripts/feeds"
 printf 'LUCI_DEPENDS:= \\\n  +sing-box \\\n  +firewall4\n' > "$work/feeds/luci/applications/luci-app-homeproxy/Makefile"
-(cd "$work" && bash "$repo/scripts/prepare.sh")
+# This synthetic feed has no upstream init script. Check the prepare hook
+# arguments here. tests/homeproxy-dns.sh exercises the pinned real init.
+mkdir -p "$work/mock/scripts"
+cp "$repo/scripts/"{prepare,homeproxy-singbox}.sh "$work/mock/scripts/"
+ln -s "$repo/patches" "$work/mock/patches"
+cat > "$work/mock/scripts/homeproxy-dns.sh" <<'SH'
+test "$1" = prepare && test "$2" = feeds/luci/applications/luci-app-homeproxy/root/etc/init.d/homeproxy
+SH
+ttyd="$work/feeds/luci/applications/luci-app-ttyd/htdocs/luci-static/resources/view/ttyd/config.js"
+mkdir -p "$(dirname "$ttyd")"
+cat > "$ttyd" <<'JS'
+		o = s.option(widgets.DeviceSelect, 'interface', _('Interface'), _('Network interface to bind (eg: eth0)'));
+		o.depends('unix_sock', '0');
+		o.nocreate    = true;
+		o.includeips = true;
+
+		o = s.option(form.Value, '_unix_sock_path', _('UNIX socket path'), _('UNIX domain socket path (eg: /var/run/ttyd.sock)'));
+		o.depends('unix_sock', '1');
+JS
+(cd "$work" && bash "$work/mock/scripts/prepare.sh")
+grep -Fq 'picker.setValue(value)' "$ttyd"
+cp "$ttyd" "$work/first.js"
+(cd "$work" && bash "$work/mock/scripts/prepare.sh")
+cmp "$work/first.js" "$ttyd"
 grep -q '^  +sing-box-tiny' "$work/feeds/luci/applications/luci-app-homeproxy/Makefile"
 cp "$repo/configs/redmi-ax6-stock.config" "$work/.config"
 (cd "$work" && bash "$repo/scripts/check-config.sh")

@@ -1,11 +1,11 @@
 include $(TOPDIR)/rules.mk
 
 LUCI_TITLE:=Tide theme for LuCI
-LUCI_DEPENDS:=+luci-theme-bootstrap +ucode-mod-nl80211 +ucode-mod-ubus +ucode-mod-uci +ucode-mod-fs
+LUCI_DEPENDS:=+libopenssl +ca-bundle +luci-theme-bootstrap +ucode-mod-nl80211 +ucode-mod-ubus +ucode-mod-uci +ucode-mod-fs
 LUCI_MINIFY_CSS:=0
 LUCI_MINIFY_JS:=0
 LUCI_MINIFY_UT:=0
-PKG_VERSION:=2.8.13
+PKG_VERSION:=2.8.16
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 

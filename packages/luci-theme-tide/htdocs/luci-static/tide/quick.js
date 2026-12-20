@@ -1,4 +1,4 @@
-/* HomeProxy shortcuts only edit the existing LuCI widgets. Never save, apply or restart. */
+/* HomeProxy shortcuts only edit the existing LuCI widgets. Service control requires an explicit click. */
 (() => {
 'use strict'
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -35,6 +35,7 @@ function includes443(ports,common){
 }
 // Extend the existing HomeProxy navigation. Keep the native map mounted for save/apply.
 function bindTabs(root,api,paint){
+ if(api.liveTabs)return api.liveTabs(paint)
  const tabs=api.tabs||document.querySelector('#tabmenu ul.tabs')
  const body=api.body||document.getElementById('cbi-homeproxy')
  if(!tabs||!body)return
@@ -220,21 +221,404 @@ function localMap(map){
  })
  return true
 }
+// Keep HomeProxy's editor, link parser, subscription widget and save handlers.
+const reasons={
+ offline:'客户端已停止',listener:'代理入口不可用',proxy:'代理拒绝连接',tls:'TLS 握手失败',
+ reality:'REALITY 校验失败',refused:'连接被拒绝',route:'网络不可达',reset:'连接被重置',timeout:'连接超时',
+ dns:'域名解析失败',port:'端口被占用',config:'节点或配置格式错误',cert:'证书校验失败',firewall:'防火墙或 nftset 出错',
+ busy:'检测中，请稍后重试',node:'请先选择主节点并保存应用',save:'请先保存并应用更改',unsupported:'暂不支持检测',
+ nftset:'dnsmasq 缺少 nftset 支持',server:'已启用服务端，请在系统启动项中管理',failed:'检测失败',start:'客户端未就绪，请查看运行日志',
+ stop:'客户端仍在运行',helper:'检测助手不可用，请检查版本和权限'
+}
+function messageFor(code){return Object.hasOwn(reasons,code)?reasons[code]:reasons.failed}
+let operation,execute
+async function hp(...args){
+ try{
+  // Do not batch TCP with HTTPS. LuCI waits for the slowest reply in a batch.
+  execute??=(await L.require('rpc')).declare({object:'file',method:'exec',params:['command','params'],nobatch:true,reject:true})
+  const reply=await execute('/usr/libexec/tide-homeproxy',args)
+  if(reply.code===0&&reply.stdout)return JSON.parse(reply.stdout)
+ }catch{}
+ return {error:'helper'}
+}
+function service(actions,editable=true,clear=()=>{}){
+ const control=document.createElement('button'),state=document.createElement('span')
+ const group=document.createElement('span')
+ group.className='tide-service-control'
+ control.className='tide-switch'
+ control.setAttribute('role','switch')
+ control.setAttribute('aria-label','代理客户端')
+ control.setAttribute('aria-checked','false')
+ control.type='button'
+ state.className='tide-service'
+ state.setAttribute('role','status')
+ const peer=document.createElement('span')
+ peer.className='tide-peer'
+ if(editable)group.append(control)
+ group.append(state,peer)
+ actions.prepend(group)
+ let running,server
+ const label=v=>v===true?'运行中':v===false?'已停止':'未知'
+ function render(client,svc,detail='',failed=false){
+  running=client;server=svc
+  peer.textContent='代理服务端 · '+label(server)
+  peer.dataset.test=server?'ok':'off'
+  state.dataset.test=failed?'fail':running?'ok':'off'
+  state.textContent='代理客户端 · '+label(running)+(detail?' · '+detail:'')
+  control.title=running==null?'重新获取状态':running?'停止代理客户端':'启动代理客户端'
+  control.setAttribute('aria-checked',String(!!running))
+  control.dataset.running=String(running)
+ }
+ // Follow the existing native client/server poll without starting a second timer.
+ L.require('rpc').then(rpc=>{
+  const follow=rpc.addInterceptor?.((msg,req)=>{
+   if(!group.isConnected){rpc.removeInterceptor(follow);return}
+   if(control.disabled||req.object!=='service'||req.method!=='list'||req.params?.name!=='homeproxy')return
+   const data=msg?.result?.[0]===0?msg.result[1]:null
+   const inst=data?.homeproxy?.instances
+   if(!data||(data.homeproxy&&!inst)){render();return}
+   const c=!!inst?.['sing-box-c']?.running,s=!!inst?.['sing-box-s']?.running
+   if(c!==running||s!==server){if(c!==running)clear();render(c,s)}
+  })
+ }).catch(()=>{})
+
+ async function refresh(op){
+  control.disabled=true
+  state.dataset.test=''
+  state.textContent='代理客户端 · '+(op==='start'?'检查并启动…':op==='stop'?'停止中…':'读取中…')
+  if(op==='start'&&(document.getElementById('tide-unsaved')||document.querySelector('[data-indicator="uci-changes"]')?.offsetWidth)){
+   render(running,server,reasons.save,true)
+  }else{
+   if(op!=='status'&&operation)await operation
+   let result
+   if(op==='status')result=await hp(op)
+   else{
+    clear()
+    operation=hp(op)
+    result=await operation
+    if(op==='start'&&result.running&&!result.error){
+     state.textContent='代理客户端 · 验证连接…'
+     control.setAttribute('aria-checked','true')
+     operation=hp('verify')
+     result=await operation
+    }
+    operation=null
+    if(result.error&&result.running==null){
+     const current=await hp('status')
+     result.running=current.running;result.server=current.server
+    }
+   }
+   const {error,preflight,ms}=result
+   const detail=error?((preflight?'预检未通过，未启动 · ':'')+messageFor(error)):
+    Number.isFinite(ms)?'代理 HTTPS '+ms+' ms':''
+   render(result.running,result.server,detail,!!error)
+  }
+  control.disabled=false
+ }
+ let origin,dragged=false
+ control.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  dragged=false;origin=e.clientX;control.setPointerCapture(e.pointerId)
+ }
+ control.onpointermove=e=>{
+  if(origin==null||!e.isPrimary)return
+  const dx=e.clientX-origin
+  if(Math.abs(dx)>5)dragged=true
+  if(dragged)control.style.setProperty('--slide',Math.max(0,Math.min(20,(running?20:0)+dx))+'px')
+ }
+ control.onpointercancel=()=>{origin=null;control.style.removeProperty('--slide')}
+ control.onpointerup=e=>{
+  if(origin==null||!e.isPrimary)return
+  const dx=e.clientX-origin
+  control.onpointercancel()
+  if(dragged&&!control.disabled&&Math.abs(dx)>=10&&running===(dx<0))refresh(running?'stop':'start')
+ }
+ control.onclick=e=>{
+  if(e.detail&&dragged)return
+  if(!control.disabled)refresh(running==null?'status':running?'stop':'start')
+ }
+ refresh('status')
+}
+// One queue per transport. Slow HTTPS must never delay the next TCP result.
+function latency(el){
+ const lanes=['tcp','probe'].map(op=>({op,waiting:new Set(),active:false}))
+ const paused=()=>document.hidden||document.querySelector('[data-indicator="poll-status"][data-style="inactive"]')
+ async function next(lane){
+  if(lane.active)return
+  lane.active=true
+  const {waiting,op}=lane
+  try{
+   while(waiting.size){
+    if(op==='probe'&&operation){await operation;continue}
+    const b=Array.from(waiting).find(x=>x.manual)||(!paused()&&waiting.values().next().value)
+    if(!b)break
+    waiting.delete(b)
+    const row=b.closest('tr[data-sid]')
+    if(!row?.isConnected||(!b.manual&&!b.offsetWidth))continue
+    const id=row.dataset.sid,manual=b.manual
+    io.unobserve(b)
+    b.manual=false
+    b.disabled=true
+    b.dataset.test=''
+    b.firstChild.textContent='检测中…'
+    const job=hp(op,id,manual?'fresh':'cached')
+    if(op==='probe')operation=job
+    const r=await job
+    if(operation===job)operation=null
+    if(!b.isConnected||row.dataset.sid!==id)continue
+    const ok=Number.isFinite(r.ms)
+    const at=r.at?new Date(r.at*1000).toTimeString().slice(0,8):''
+    b.dataset.test=ok?'ok':'fail'
+    b.firstChild.textContent=ok?r.ms+' ms':messageFor(r.error)
+    b.lastChild.textContent=at
+    const tls=op==='probe'&&r.reality
+    b.title=op==='tcp'?'重测 TCP 建连':tls?'重新诊断 REALITY 握手和 HTTPS':'重测节点 HTTPS'
+    b.setAttribute('aria-label',b.title+'，'+b.firstChild.textContent+' '+at)
+    if(op==='probe'){
+     const note=b.parentElement.lastChild
+     note.textContent=manual&&tls?(ok?'REALITY 握手通过':r.error==='reality'?'请核对节点参数和设备时间':'未确认 REALITY 握手'):''
+    }
+    b.disabled=false
+    await new Promise(done=>setTimeout(done,op==='tcp'?60:220))
+   }
+  }finally{lane.active=false}
+ }
+ const resume=()=>lanes.forEach(next)
+ const io=new IntersectionObserver(entries=>{
+  for(const e of entries){
+   const lane=lanes[+e.target.dataset.lane]
+   if(e.isIntersecting)lane.waiting.add(e.target)
+   else lane.waiting.delete(e.target)
+  }
+  resume()
+ })
+ document.addEventListener('visibilitychange',resume)
+ const indicators=document.getElementById('indicators')
+ if(indicators)new MutationObserver(resume).observe(indicators,{subtree:true,attributes:true,attributeFilter:['data-style']})
+ function attach(){
+  for(const row of el.querySelectorAll('tr[data-sid]')){
+   const cell=row.querySelector('td.cbi-section-table-titles')
+   if(!cell||!row.querySelector('[data-name="address"]')||cell.querySelector('.tide-probes'))continue
+   const group=document.createElement('span')
+   group.className='tide-probes'
+   cell.append(group)
+   for(const [i,lane] of lanes.entries()){
+    const b=document.createElement('button')
+    b.type='button';b.className='tide-delay';b.dataset.lane=i
+    b.append('未测',document.createElement('time'))
+    b.title=i?'诊断节点 HTTPS':'测试 TCP 建连'
+    b.onclick=e=>{
+     e.stopPropagation()
+     if(b.disabled||b.manual)return
+     b.manual=true;io.unobserve(b)
+     lane.waiting.delete(b)
+     lane.waiting.add(b)
+     next(lane)
+    }
+    group.append(b);io.observe(b)
+   }
+   group.append(document.createElement('small'))
+  }
+ }
+ attach()
+ new MutationObserver(attach).observe(el,{childList:true})
+}
+function connection(el){
+ const heading=el.querySelector(':scope > h2')
+ if(!heading||heading.querySelector('.tide-check'))return
+ const button=document.createElement('button'),status=document.createElement('span')
+ button.type='button';button.className='cbi-button cbi-button-action tide-check'
+ button.textContent='测试连接'
+ const sites=[['baidu','百度'],['chatgpt','ChatGPT'],['claude','Claude'],['google','Google'],['github','GitHub']]
+ button.title='测试 '+sites.map(x=>x[1]).join('、')
+ status.className='tide-check-result'
+ status.setAttribute('role','status')
+ let generation=0
+ async function batch(path){
+  const token=++generation
+  button.disabled=true
+  button.textContent='测试中…'
+  const selector=document.createElement('select')
+  selector.className='tide-path'
+  selector.setAttribute('aria-label','测试路径')
+  selector.add(new Option('当前代理','proxy'))
+  selector.add(new Option('路由器','router'))
+  selector.value=path
+  selector.title=path==='proxy'?'通过 HomeProxy 的 mixed 入口，遵循当前分流规则':'由路由器发起，遵循系统路由'
+  selector.onchange=()=>batch(selector.value)
+  status.replaceChildren(selector)
+  const list=sites.map(([key,label])=>{
+   const chip=document.createElement('button')
+   chip.type='button'
+   chip.textContent=label+' · 等待'
+   chip.disabled=true
+   chip.title='重新测试 '+label
+   chip.onclick=async()=>{
+    chip.disabled=true
+    chip.dataset.test=''
+    chip.textContent=label+' · 检查中'
+    const res=await hp('site',key,path)
+    if(token!==generation)return
+    const ok=Number.isFinite(res.ms)
+    chip.dataset.test=ok?'ok':res.http?'limited':'fail'
+    const error=Number.isInteger(res.http)?'HTTP '+res.http:messageFor(res.error)
+    chip.textContent=label+' · '+(ok?res.ms+' ms':error)
+    chip.title=({403:'网站拒绝访问',429:'网站限制请求频率'})[res.http]||'重新测试 '+label
+    chip.disabled=false
+   }
+   status.append(chip)
+   return chip
+  })
+  for(const chip of list){
+   if(!status.isConnected||token!==generation)break
+   await chip.onclick()
+  }
+  if(token===generation){button.disabled=false;button.textContent='测试连接'}
+ }
+ button.onclick=async()=>{
+  if(button.disabled)return
+  button.disabled=true
+  const token=++generation
+  const current=await hp('status')
+  if(token!==generation)return
+  return batch(current.running===false?'router':'proxy')
+ }
+ const clear=()=>{generation++;status.replaceChildren();button.disabled=false;button.textContent='测试连接'}
+ const actions=heading.querySelector('.tide-node-links')||document.createElement('span')
+ actions.className='tide-node-links'
+ actions.append(button)
+ service(actions,true,clear)
+ if(!actions.isConnected)heading.append(actions)
+ heading.after(status)
+}
+function nodeTools(el,map,first){
+ connection(el)
+ const create=el.querySelector('[data-tab="node"] .cbi-section-create')
+ const input=create?.querySelector('.cbi-section-create-name')
+ const add=create?.querySelector('.cbi-button-add')
+ const table=create?.parentElement.querySelector('table')
+ if(!input||input.disabled||!table||!add||!map.data?.get||create.classList.contains('tide-nodes'))return
+ const sub=el.querySelector('li[data-tab="subscription"] a')
+ const field=el.querySelector('[data-name="subscription_url"] .add-item input:not([type=hidden])')
+ const focusSub=()=>{
+  sub.click()
+  requestAnimationFrame(()=>{field.focus();field.scrollIntoView({block:'center'})})
+ }
+ // A named GridSection needs a unique UCI key before LuCI enables Add.
+ let n=1
+ while(map.data.get('homeproxy','node_'+n)!=null)n++
+ const label=document.createElement('label')
+ input.autocomplete='off'
+ label.textContent='节点标识'
+ input.before(label)
+ label.append(input)
+ if(!input.value)input.value='node_'+n
+ input.dispatchEvent(new Event('keyup',{bubbles:true}))
+ add.textContent='＋ 添加节点'
+ if(sub&&field&&!field.disabled){
+  const button=document.createElement('button')
+  button.type='button';button.className='cbi-button cbi-button-action'
+  button.textContent='添加订阅';button.onclick=focusSub
+  create.append(button)
+ }
+ create.classList.add('tide-nodes')
+ table.before(create)
+ if(first&&location.hash==='#tide-subscribe'&&sub&&field&&!field.disabled)focusSub()
+ if(first&&location.hash==='#tide-node'){
+  el.querySelector('li[data-tab="node"] a')?.click()
+  add.click()
+ }
+}
+function nodeLinks(el,tabs){
+ const href=tabs?.querySelector('a[href$="/homeproxy/node"]')?.href||window.L?.url?.('admin','services','homeproxy','node')
+ const heading=el.querySelector(':scope > h2')
+ if(!href||!heading||heading.querySelector('.tide-node-links'))return
+ const links=document.createElement('span')
+ links.className='tide-node-links'
+ for(const [hash,text] of [['node','＋ 添加节点'],['subscribe','添加订阅']]){
+  const link=document.createElement('a')
+  link.className='cbi-button cbi-button-action'
+  link.href=href+'#tide-'+hash;link.textContent=text
+  links.append(link)
+ }
+ heading.append(links)
+ connection(el)
+}
 // Only enhance the matching native form. The demo supplies a separate adapter.
+// LuCI builds and replaces the menu separately from the form.
+function watchTabs(root){
+ const names=['网站分流','DNS 与去广告'],hashes=['#tide-rules','#tide-dns']
+ const main=document.getElementById('maincontent')
+ let index=hashes.indexOf(location.hash),paint
+ function install(){
+  const tabs=main.querySelector('#tabmenu ul.tabs')
+  const client=tabs?.querySelector('a[href$="/homeproxy/client"]')
+  if(!client||!tabs.querySelector('a[href$="/homeproxy/node"]'))return
+  let extras=tabs.querySelectorAll('li.tide-extra')
+  if(extras.length!==2){
+   extras.forEach(li=>li.remove())
+   for(const [i,label] of names.entries()){
+    const li=document.createElement('li'),a=document.createElement('a')
+    li.className='tide-extra'
+    a.href=client.href+hashes[i];a.textContent=label;a.dataset.quick='tab:'+i
+    li.append(a);tabs.append(li)
+   }
+   extras=tabs.querySelectorAll('li.tide-extra')
+  }
+  if(paint){
+   client.closest('li').classList.toggle('active',index<0)
+   extras.forEach((li,i)=>li.classList.toggle('active',i===index))
+  }
+ }
+ function show(i){
+  index=i
+  root.hidden=i<0
+  document.getElementById('cbi-homeproxy')?.classList.toggle('tide-away',i>=0)
+  install()
+  if(i>=0)paint(i)
+ }
+ main.addEventListener('click',e=>{
+  const link=e.target.closest('#tabmenu a')
+  if(!paint||!link||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+  const i=hashes.indexOf(link.hash)
+  if(i<0&&!(index>=0&&link.matches('[href$="/homeproxy/client"]')))return
+  e.preventDefault()
+  show(i)
+  history.replaceState(null,'',location.pathname+location.search+(hashes[i]||''))
+ })
+ new MutationObserver(changes=>{
+  if(changes.some(c=>c.target===main||c.target.closest('#tabmenu')))install()
+ }).observe(main,{subtree:true,childList:true})
+ install()
+ return render=>{paint=render;document.getElementById('tabmenu')?.after(root);show(index)}
+}
 const panel=document.getElementById('tide-quick')
 if(!panel||panel.dataset.type==='wifi')return
+const liveTabs=panel.dataset.type==='dns'?null:watchTabs(panel)
 function mount(){
  const local=panel.dataset.type==='dns'
  const tabs=document.querySelector('#tabmenu ul.tabs')
- if(!local&&!tabs)return
  if(panel.dataset.type==='sub'){
-  const url=tabs.querySelector('a[href$="/homeproxy/client"]')?.href
-  if(!url)return
+  const el=document.getElementById('cbi-homeproxy')
+  if(!el||!window.L?.dom)return
+  const map=L.dom.findClassInstance(el)
+  if(!map||map.config!=='homeproxy')return
   observer.disconnect()
-  for(const [hash,name] of [['rules','网站分流'],['dns','DNS 与去广告']]){
-   const li=document.createElement('li'),a=document.createElement('a')
-   a.href=url+'#tide-'+hash;a.textContent=name;li.append(a);tabs.append(li)
+  const node=document.body.dataset.page==='admin-services-homeproxy-node'||location.pathname.endsWith('/homeproxy/node')
+  const writable=!map.readonly&&L.hasViewPermission()!==false
+  if(node&&writable)latency(el)
+  function enhance(first){
+   if(node&&writable){nodeTools(el,map,first);return}
+   if(el.querySelector('.tide-service-control'))return
+   const box=document.createElement('div')
+   box.className='tide-instances'
+   const title=el.querySelector(':scope > h2')
+   if(title)title.after(box)
+   else el.prepend(box)
+   service(box,false)
   }
+  enhance(true)
+  new MutationObserver(()=>enhance(false)).observe(el,{childList:true})
   return
  }
  const el=document.getElementById(local?'cbi-dhcp':'cbi-homeproxy')
@@ -250,8 +634,10 @@ function mount(){
   const option=map.lookupOption(k,section)?.[0]
   return {option,widget:option?.getUIElement(section)}
  }
+ nodeLinks(el,tabs)
  if(!field('routing_mode').widget)return
  const api={
+  liveTabs,
   common:map.data?.get('homeproxy','infra','common_port'),
   has:k=>!!field(k).widget,
   get:k=>field(k).widget?.getValue(),
@@ -280,7 +666,7 @@ function mount(){
  observer.disconnect()
  window.tideQuick(panel,api)
  // Native save/reset rebuilds the map. Refresh the shortcut view when it does.
- const rebuilt=new MutationObserver(()=>{if(!panel.hidden&&el.isConnected&&field('routing_mode').widget)panel.querySelector('[data-quick=sync]')?.click()})
+ const rebuilt=new MutationObserver(()=>{nodeLinks(el,tabs);if(!panel.hidden&&el.isConnected&&field('routing_mode').widget)panel.querySelector('[data-quick=sync]')?.click()})
  rebuilt.observe(el,{childList:true})
 }
 const observer=new MutationObserver(mount)

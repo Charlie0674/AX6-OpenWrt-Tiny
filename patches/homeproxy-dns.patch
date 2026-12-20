@@ -1,0 +1,101 @@
+--- a/homeproxy
++++ b/homeproxy
+@@ -53,0 +54,12 @@
++		# Match both nftset writers. Test the actual parser, not the package name.
++		local use_proxy_list=0
++		if [ "$routing_mode" != custom ] && [ -s "$HP_DIR/resources/proxy_list.txt" ]; then
++			use_proxy_list=1
++		fi
++		if [ "$routing_mode" = gfwlist ] || [ "$use_proxy_list" = 1 ]; then
++			if ! /usr/sbin/dnsmasq --test -C /dev/null '--nftset=/probe.invalid/4#inet#fw4#homeproxy_gfw_list_v4' >/dev/null 2>&1; then
++				log "Client stopped: dnsmasq nftset unavailable. DNS unchanged."
++				return 1
++			fi
++		fi
++
+@@ -79,27 +91,49 @@
+-		mkdir -p "$DNSMASQ_DIR"
+-		echo -e "conf-dir=$DNSMASQ_DIR" > "$DNSMASQ_DIR/../dnsmasq-homeproxy.conf"
+-		case "$routing_mode" in
+-		"bypass_mainland_china"|"custom"|"global")
+-			cat <<-EOF >> "$DNSMASQ_DIR/redirect-dns.conf"
+-				no-poll
+-				no-resolv
+-				server=127.0.0.1#$dns_port
+-			EOF
+-			;;
+-		"gfwlist")
+-			local gfw_nftset_v6
+-			[ "$ipv6_support" -eq "0" ] || gfw_nftset_v6=",6#inet#fw4#homeproxy_gfw_list_v6"
+-			sed -r -e "s/(.*)/server=\/\1\/127.0.0.1#$dns_port\nnftset=\/\1\\/4#inet#fw4#homeproxy_gfw_list_v4$gfw_nftset_v6/g" \
+-				"$HP_DIR/resources/gfw_list.txt" > "$DNSMASQ_DIR/gfw_list.conf"
+-			;;
+-		"proxy_mainland_china")
+-			sed -r -e "s/(.*)/server=\/\1\/127.0.0.1#$dns_port/g" \
+-				"$HP_DIR/resources/china_list.txt" > "$DNSMASQ_DIR/china_list.conf"
+-			;;
+-		esac
+-
+-		if [ "$routing_mode" != "custom" ] && [ -s "$HP_DIR/resources/proxy_list.txt" ]; then
+-			local wan_nftset_v6
+-			[ "$ipv6_support" -eq "0" ] || wan_nftset_v6=",6#inet#fw4#homeproxy_wan_proxy_addr_v6"
+-			sed -r -e '/^\s*$/d' -e "s/(.*)/server=\/\1\/127.0.0.1#$dns_port\nnftset=\/\1\\/4#inet#fw4#homeproxy_wan_proxy_addr_v4$wan_nftset_v6/g" \
+-				"$HP_DIR/resources/proxy_list.txt" > "$DNSMASQ_DIR/proxy_list.conf"
++		local rules
++		rules=$(mktemp -d /tmp/homeproxy-dns.XXXXXX) || return 1
++		(
++			case "$routing_mode" in
++			"bypass_mainland_china"|"custom"|"global")
++				cat <<-EOF >> "$rules/redirect-dns.conf" || exit 1
++					no-poll
++					no-resolv
++					server=127.0.0.1#$dns_port
++				EOF
++				;;
++			"gfwlist")
++				local gfw_nftset_v6
++				[ "$ipv6_support" -eq "0" ] || gfw_nftset_v6=",6#inet#fw4#homeproxy_gfw_list_v6"
++				sed -r -e "s/(.*)/server=\/\1\/127.0.0.1#$dns_port\nnftset=\/\1\\/4#inet#fw4#homeproxy_gfw_list_v4$gfw_nftset_v6/g" \
++					"$HP_DIR/resources/gfw_list.txt" > "$rules/gfw_list.conf" || exit 1
++				;;
++			"proxy_mainland_china")
++				sed -r -e "s/(.*)/server=\/\1\/127.0.0.1#$dns_port/g" \
++					"$HP_DIR/resources/china_list.txt" > "$rules/china_list.conf" || exit 1
++				;;
++			esac
++
++			if [ "$use_proxy_list" = 1 ]; then
++				local wan_nftset_v6
++				[ "$ipv6_support" -eq "0" ] || wan_nftset_v6=",6#inet#fw4#homeproxy_wan_proxy_addr_v6"
++				sed -r -e '/^\s*$/d' -e "s/(.*)/server=\/\1\/127.0.0.1#$dns_port\nnftset=\/\1\\/4#inet#fw4#homeproxy_wan_proxy_addr_v4$wan_nftset_v6/g" \
++					"$HP_DIR/resources/proxy_list.txt" > "$rules/proxy_list.conf" || exit 1
++			fi
++			/usr/sbin/dnsmasq --test -C /dev/null --conf-dir="$rules" >/dev/null 2>&1
++		)
++		if [ "$?" -ne 0 ]; then
++			rm -rf "$rules"
++			log "Client stopped: invalid dnsmasq rules. DNS unchanged."
++			return 1
++		fi
++		if [ -e "$DNSMASQ_DIR" ] || ! mkdir -p "${DNSMASQ_DIR%/*}" ||
++		   ! chmod 755 "$rules" || ! mv "$rules" "$DNSMASQ_DIR"; then
++			rm -rf "$rules"
++			log "Client stopped: unable to install DNS rules."
++			return 1
++		fi
++		if ! echo "conf-dir=$DNSMASQ_DIR" > "${DNSMASQ_DIR%/*}/dnsmasq-homeproxy.conf" ||
++		   ! /etc/init.d/dnsmasq restart >/dev/null 2>&1; then
++			rm -f "${DNSMASQ_DIR%/*}/dnsmasq-homeproxy.conf"
++			rm -rf "$DNSMASQ_DIR"
++			/etc/init.d/dnsmasq restart >/dev/null 2>&1
++			log "Client stopped: failed to activate DNS rules."
++			return 1
+@@ -107 +140,0 @@
+-		/etc/init.d/dnsmasq restart >"/dev/null" 2>&1
+@@ -308,2 +341,4 @@
+-	rm -rf "$DNSMASQ_DIR/../dnsmasq-homeproxy.conf" "$DNSMASQ_DIR"
+-	/etc/init.d/dnsmasq restart >"/dev/null" 2>&1
++	if [ -d "$DNSMASQ_DIR" ] || [ -f "${DNSMASQ_DIR%/*}/dnsmasq-homeproxy.conf" ]; then
++		rm -rf "${DNSMASQ_DIR%/*}/dnsmasq-homeproxy.conf" "$DNSMASQ_DIR"
++		/etc/init.d/dnsmasq restart >/dev/null 2>&1
++	fi

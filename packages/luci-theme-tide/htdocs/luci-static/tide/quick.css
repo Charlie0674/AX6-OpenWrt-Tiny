@@ -135,3 +135,78 @@
 @media(max-width:640px){#tide-quick .region [role=group]{width:100%;grid-template-columns:1fr 1fr}}
 #tide-quick .region small{display:flex;gap:4px 16px;flex-wrap:wrap}
 #tide-quick .region small span{white-space:nowrap}
+
+#cbi-homeproxy>h2:has(.tide-node-links),#view .tide-node-links,#view .tide-nodes label{
+ display:flex;align-items:center;gap:8px;flex-wrap:wrap
+}
+#view .tide-node-links{margin-left:auto}
+#view .tide-node-links a{font-size:14px;line-height:1.4;text-decoration:none}
+#view #cbi-homeproxy .tide-nodes{align-items:center;margin:0 0 16px}
+#view #cbi-homeproxy .tide-nodes>div{margin:0;min-width:0}
+#view .tide-nodes label{font-size:13px;color:var(--sub);white-space:nowrap;margin:0}
+#view #cbi-homeproxy .tide-nodes input{width:10rem;height:40px;margin:0}
+#view #cbi-homeproxy .tide-nodes>.cbi-button:first-of-type,#view .tide-node-links a:first-of-type {
+ background:var(--accent);border-color:transparent;color:white
+}
+@media(max-width:720px){
+ #view #cbi-homeproxy .tide-nodes>div{flex-basis:100%}
+ #view #cbi-homeproxy .tide-nodes input{flex:1;min-width:0}
+ #view #cbi-homeproxy .tide-nodes>.cbi-button{flex:1 0 auto;padding-inline:7px}
+ #view .tide-node-links:has(a){margin-left:0}
+}
+#view .tide-node-links .tide-check{font-size:14px;margin:0}
+#view .tide-check-result:not(:empty){display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin:0 0 14px;align-items:center}
+#view .tide-check-result [data-test=ok]{color:var(--good)}
+#view .tide-check-result [data-test=fail]{color:var(--danger)}
+@media(max-width:520px){
+ #view .tide-node-links:has(a){width:100%}
+ #view .tide-node-links :is(button.cbi-button,a.cbi-button){font-size:13px;padding-inline:5px;flex:1 0 auto}
+}
+#view .tide-service{font-size:13px;font-weight:500;color:var(--sub);line-height:1.5}
+#view .tide-service-control{display:flex;align-items:center;gap:9px;margin-right:8px;max-width:100%}
+#view .tide-service-control .tide-switch{
+ position:relative;flex:0 0 44px;height:36px;padding:0;margin:0;border:0;background:none;box-shadow:none;cursor:pointer;touch-action:pan-y
+}
+#view .tide-switch::before,#view .tide-switch::after{content:"";position:absolute;border-radius:20px;transition:background .15s,transform .15s}
+#view .tide-switch::before{inset:6px 0;background:#8291a5}
+#view .tide-switch::after{top:9px;left:3px;width:18px;height:18px;background:white;box-shadow:0 1px 3px #142a4826;transform:translateX(var(--slide,0px))}
+#view .tide-switch[aria-checked=true]{--slide:20px}
+#view .tide-switch[aria-checked=true]::before{background:var(--good)}
+#view .tide-switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:12px}
+#view .tide-switch:disabled{opacity:.62;cursor:progress}
+#view #cbi-homeproxy:has(.tide-service-control) #status_bar:has(#service_status){display:none}
+#view .tide-instances{margin:8px 0 16px}
+#view .tide-service-control{flex-wrap:wrap;line-height:1.5}
+#view .tide-peer{color:var(--sub);font-size:13px;font-weight:500;line-height:1.5;padding-left:10px;border-left:1px solid var(--line)}
+#view .tide-probes{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+#view .tide-probes small:empty{display:none}
+#view .tide-probes small{flex-basis:100%;font-size:12px;color:var(--sub);font-weight:400}
+#view #cbi-homeproxy .tide-delay{display:grid;grid-template-columns:auto 1fr;gap:0 6px;align-items:center;text-align:left;min-height:34px;margin:0;padding:4px 8px;border:0;border-radius:8px;box-shadow:none;background:var(--soft);line-height:1.45;font-size:12px;font-weight:600;color:var(--sub);cursor:pointer;font-variant-numeric:tabular-nums}
+#view .tide-delay::before{content:"TCP";color:var(--sub);font-weight:500}
+#view .tide-delay[data-lane="1"]::before{content:"HTTPS"}
+#view .tide-delay time{grid-column:1/-1;color:var(--sub);font-weight:400;font-size:11px}
+#view .tide-delay:hover{outline:1px solid currentColor}
+#view #cbi-homeproxy :is(.tide-delay,.tide-service,.tide-peer)[data-test=ok]{color:var(--good)}
+#view #cbi-homeproxy :is(.tide-delay,.tide-service)[data-test=fail]{color:var(--danger)}
+@media(max-width:720px){
+ #view .tide-node-links{width:100%;margin-left:0}
+ #view .tide-node-links:has(a) .tide-service-control{flex-basis:100%}
+ #view .tide-service-control{margin-right:auto}
+}
+@media(max-width:600px){
+ #view .tide-peer{border:0;padding:0}
+ #view .tide-probes .tide-delay{flex:1 1 auto}
+}
+@media(min-width:601px){
+ #view #cbi-homeproxy .td[data-name="_apply"] .cbi-button{white-space:nowrap;width:max-content}
+ #view #cbi-homeproxy .td:is([data-name="type"],[data-name="port"]),#view #cbi-homeproxy table:has(.tide-delay) .th{white-space:nowrap}
+}
+#view .tide-check-result button{font:inherit;line-height:1.4;color:var(--sub);background:var(--card);box-shadow:none;border:1px solid var(--line);padding:6px 10px;border-radius:9px;cursor:pointer}
+#view .tide-check-result button:hover{border-color:currentColor}
+@media(max-width:600px){
+ #view .tide-check-result:not(:empty){display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #view .tide-check-result button{padding:8px 2px;font-size:12px}
+}
+#view .tide-check-result .tide-path{font-size:13px;color:var(--ink);border-radius:9px;width:108px;min-height:34px;height:34px;padding-right:25px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);background-size:5px 5px;background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-repeat:no-repeat}
+#view .tide-check-result button[data-test=limited]{color:var(--ink);background:var(--soft)}
+@media(max-width:600px){#view .tide-check-result .tide-path{width:100%}}

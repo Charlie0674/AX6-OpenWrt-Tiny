@@ -4,6 +4,9 @@ f="${1:-.config}"
 [[ -f "$f" ]] || { echo "ERROR: no generated config: $f" >&2; exit 1; }
 
 require() { grep -Fqx "$1" "$f" || { echo "ERROR: missing after make defconfig: $1" >&2; exit 1; }; }
+require CONFIG_PACKAGE_dnsmasq-full=y
+require CONFIG_PACKAGE_dnsmasq_full_nftset=y
+require CONFIG_PACKAGE_dnsmasq_full_dhcp=y
 for line in \
   'CONFIG_TARGET_qualcommax_ipq807x_DEVICE_redmi_ax6-stock=y' \
   'CONFIG_PACKAGE_luci-app-homeproxy=y' \

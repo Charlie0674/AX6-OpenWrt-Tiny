@@ -32,6 +32,7 @@ const menu={children:{admin:{title:'Admin',satisfied:true,children:{disabled:{sa
 let details=false
 const calls=[],signalChanges=[]
 let radioEnabled=false,priority=null
+let hpRunning=false,hpAttempts=0,siteChecks=0
 function reply({id,params=[]}){
  const [,obj,method,args]=params
  calls.push(obj+'.'+method)
@@ -91,12 +92,32 @@ function reply({id,params=[]}){
    data.list.entries=['10_system.js','29_ports.js'].map(name=>({name,type:'file'}))
   if(method==='read'&&args.path==='/etc/board.json')data.read.data='{"network":{"lan":{"ports":["lan1"]}}}'
   if(method==='get')data.get={values:args.config==='homeproxy'?{config:{'.type':'homeproxy','.name':'config',main_node:'nil'}}:{}}
+  if(mode==='hpforms'&&obj==='file'&&method==='exec'){
+   assert.equal(args.command,'/usr/libexec/tide-homeproxy')
+   const [op,id]=args.params
+   let result={running:hpRunning,server:false}
+   if(op==='site'){
+    assert(['proxy','router'].includes(args.params[2]))
+    siteChecks++
+    result={baidu:{ms:21},chatgpt:{ms:165},claude:{http:403},google:{error:'timeout'},github:{ms:98}}[id]
+    if(args.params[2]==='proxy'&&id==='google')result={ms:165}
+    assert(result)
+   }else if(op==='tcp'||op==='probe'){
+    assert(['one','two'].includes(id))
+    assert(['cached','fresh'].includes(args.params[2]))
+    result={at:1797771785,reality:true,...(op==='tcp'?{ms:id==='one'?140:150}:id==='one'?{ms:712}:{error:'reality'})}
+   }else if(op==='start')result=hpAttempts++?{running:hpRunning=true,ms:128}:{error:'reality',preflight:true}
+   else if(op==='verify'){assert(hpRunning);result={running:true,server:false,ms:94}}
+   else if(op==='stop')result={running:hpRunning=false,server:false}
+   else assert.equal(op,'status')
+   data.exec={code:0,stdout:JSON.stringify(result)}
+  }
   if(mode==='hpforms'&&method==='access')data.access={access:true}
   if(mode==='hpforms'&&method==='get'&&args.config==='homeproxy'){
    const values=data.get.values
    for(const id of ['control','subscription','server'])values[id]={'.type':'homeproxy','.name':id}
    values.control.wan_proxy_ipv4_ips=['91.105.192.0/23','192.0.2.0/24']
-   for(const id of ['one','two'])values[id]={'.type':'node','.name':id,label:id==='one'?'Tokyo 01':'Singapore 02',type:'http',address:id+'.example.org',port:'8443'}
+   for(const id of ['one','two'])values[id]={'.type':'node','.name':id,label:id==='one'?'Tokyo 01':'Singapore 02',type:'vless',address:'node.example.org',port:id==='one'?'443':'8443'}
   }
   if(method==='acllist_read')data.acllist_read={content:''}
  }
@@ -153,10 +174,15 @@ function reply({id,params=[]}){
     }
     return route.fulfill({contentType:'text/html',body:posts?(mode==='details'?overview.replace('</head>',styles+'</head>'):overview):login,status:posts?200:403})
    }
+   if(p.endsWith('/cgi-download')&&mode==='hpforms')return route.fulfill({body:''})
    if(p.endsWith('/admin/menu'))return route.fulfill({json:menu})
    if(p.startsWith('/ubus/')){
     const q=req.postDataJSON()
     const rows=Array.isArray(q)?q:[q]
+    if(mode==='hpforms'){
+     const op=rows[0].params?.[3]?.params?.[0]
+     if(op==='tcp'||op==='probe')await new Promise(done=>setTimeout(done,op==='tcp'?140:712))
+    }
     if(rows.some(v=>v.params?.[2]===mode)){
      if(mode==='info'&&!stalled){stalled=route;return}
      if(mode!=='info')return
@@ -208,11 +234,14 @@ function reply({id,params=[]}){
   }
   if(mode==='hpforms'){
    await require('./tide-hpforms.cjs')(page,root)
+   assert.equal(siteChecks,22)
+   assert(!calls.some(x=>/^uci\.(set|add|delete|commit|apply)$/.test(x)))
    assert.deepEqual(errors,[])
    return
   }
   if(mode==='ttydconfig'){
    await require('./tide-ttydconfig.cjs')(page)
+   assert(!calls.some(x=>/^uci\.(set|add|delete|commit|apply)$/.test(x)))
    assert.deepEqual(errors,[])
    return
   }

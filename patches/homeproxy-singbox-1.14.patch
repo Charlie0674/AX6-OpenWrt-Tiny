@@ -1,0 +1,89 @@
+--- a/generate_client.uc
++++ b/generate_client.uc
+@@ -58,2 +58,2 @@
+-    domain_strategy, sniff_override, dns_server, china_dns_server, dns_default_strategy,
+-    dns_default_server, dns_disable_cache, dns_disable_cache_expire, dns_independent_cache,
++    domain_strategy, dns_server, china_dns_server, dns_default_strategy,
++    dns_default_server, dns_disable_cache, dns_disable_cache_expire,
+@@ -86,2 +85,0 @@
+-
+-	sniff_override = uci.get(uciconfig, uciinfra, 'sniff_override') || '1';
+@@ -91,0 +90,3 @@
++	/* Older HomeProxy defaults name the built-in local resolver local-dns. */
++	if (dns_default_server === 'local-dns' && !uci.get(uciconfig, 'local-dns', 'type'))
++		dns_default_server = 'system-dns';
+@@ -94 +94,0 @@
+-	dns_independent_cache = uci.get(uciconfig, ucidnssetting, 'independent_cache');
+@@ -103 +102,0 @@
+-	sniff_override = uci.get(uciconfig, uciroutingsetting, 'sniff_override');
+@@ -438 +436,0 @@
+-	independent_cache: strToBool(dns_independent_cache),
+@@ -491,2 +489 @@
+-			server: 'china-dns',
+-			strategy: 'prefer_ipv6'
++			server: 'china-dns'
+@@ -493,0 +491,2 @@
++		/* Test the China DNS answer only for unclassified domains.
++		 * Non-matching answers fall through to main-dns. */
+@@ -495,14 +494,9 @@
+-			type: 'logical',
+-			mode: 'and',
+-			rules: [
+-				{
+-					rule_set: 'geosite-noncn',
+-					invert: true
+-				},
+-				{
+-					rule_set: 'geoip-cn'
+-				}
+-			],
+-			action: 'route',
+-			server: 'china-dns',
+-			strategy: 'prefer_ipv6'
++			rule_set: 'geosite-noncn',
++			invert: true,
++			action: 'evaluate',
++			server: 'china-dns'
++		});
++		push(config.dns.rules, {
++			match_response: true,
++			rule_set: 'geoip-cn',
++			action: 'respond'
+@@ -609,2 +602,0 @@
+-	sniff: true,
+-	sniff_override_destination: strToBool(sniff_override),
+@@ -620,3 +612 @@
+-		listen_port: int(redirect_port),
+-		sniff: true,
+-		sniff_override_destination: strToBool(sniff_override)
++		listen_port: int(redirect_port)
+@@ -624 +614 @@
+-if (match(proxy_mode, /tproxy/))
++if (tproxy_port)
+@@ -632,3 +622 @@
+-		udp_timeout: strToTime(udp_timeout),
+-		sniff: true,
+-		sniff_override_destination: strToBool(sniff_override)
++		udp_timeout: strToTime(udp_timeout)
+@@ -647,3 +635 @@
+-		stack: tcpip_stack,
+-		sniff: true,
+-		sniff_override_destination: strToBool(sniff_override)
++		stack: tcpip_stack
+@@ -797,0 +784,5 @@
++		},
++		{
++			/* 1.14 sniffs for matching, without rewriting the destination. */
++			inbound: map(filter(config.inbounds, (i) => i.tag !== 'dns-in'), (i) => i.tag),
++			action: 'sniff'
+@@ -799,6 +789,0 @@
+-		/*
+-		 * leave for sing-box 1.13.0
+-		 * {
+-		 * 	action: 'sniff'
+-		 * }
+-		 */
+@@ -815 +799,0 @@
+-		action: 'route',
+@@ -891 +874,0 @@
+-		action: 'resolve',

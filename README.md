@@ -40,6 +40,7 @@ Redmi AX6 搭载高通 IPQ8071A。我们的固件以 **Linux 6.18 + PPE / EDMA +
 | Firewall4 / nftables | ✅ | ✅ |
 | LuCI、HTTPS、Argon、简体中文 | ✅ | ✅ |
 | HomeProxy + sing-box-tiny | — | ✅ |
+| DNS 和 DHCP | dnsmasq | dnsmasq-full，内置 nftset |
 | VLESS Reality / Shadowsocks | — | ✅ |
 | nftables TProxy | — | ✅ |
 | LuCI 网页终端（ttyd） | — | ✅ |
@@ -49,6 +50,8 @@ Redmi AX6 搭载高通 IPQ8071A。我们的固件以 **Linux 6.18 + PPE / EDMA +
 | 配置备份、恢复与固件升级页面 | ✅ | ✅ |
 
 Tiny Plus 仅保留一个代理核心：**sing-box-tiny**。当前编译选项保留 uTLS、Clash API，移除 QUIC 和 gVisor 相关功能，以控制体积。Hysteria2、TUIC、WireGuard 等不属于该版本的预设功能范围。
+
+从本分支构建的 Tiny Plus 已包含 HomeProxy 分流所需的 DNS 支持。GFWList 和自定义代理域名无需另外安装 DNS 包。已发布的旧固件不受源码更新影响。
 
 两个版本均使用 `redmi_ax6-stock` 设备配置，并在构建时检查 **Factory UBI ≤ 28 MiB**。
 
@@ -148,7 +151,7 @@ Tiny 版本请改用 [`configs/redmi-ax6-ppe-tiny-stock.config`](configs/redmi-a
 
 ### 可选 Tide 海潮主题
 
-Tiny Plus 会单独构建 `luci-theme-tide` 2.8.13 的 APK。构建成功后，可在对应的 `ax6-release-tiny-plus-*` Actions 产物中找到 APK 和 SHA256 校验值。本地编译的 APK 位于 `bin/` 的软件包目录下。请使用与当前 Tiny Plus 固件构建匹配、由系统信任的 APK。
+Tiny Plus 会单独构建 `luci-theme-tide` 2.8 的 APK。构建成功后，可在对应的 `ax6-release-tiny-plus-*` Actions 产物中找到 APK 和 SHA256 校验值。本地编译的 APK 位于 `bin/` 的软件包目录下。请使用与当前 Tiny Plus 固件构建匹配、由系统信任的 APK。
 
 安装后，在 LuCI「系统 → 系统 → 语言和界面」选择 Tide。主题提供明暗模式、网络概览和登录页，可读取已有 Argon 外观配置。可在同一位置切回 Argon。
 

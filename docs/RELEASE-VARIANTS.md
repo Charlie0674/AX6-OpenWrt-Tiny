@@ -13,6 +13,7 @@ Do not confuse with AX6S, AX6000, expanded NAND layouts or alternate U-Boot part
 | Firewall4, nftables + PPE flow-offload kernel support | Yes | Yes |
 | Qualcomm tc/PPE flow and queue modules | Yes | Yes |
 | LuCI, HTTPS, Argon, Simplified Chinese | Yes | Yes |
+| DNS and DHCPv4 | dnsmasq | dnsmasq-full with nftset and nftables-json |
 | HomeProxy, HomeProxy Chinese translation | **No** | **Yes** |
 | sing-box-tiny (uTLS + Clash API, no QUIC/gVisor) | **No** | **Yes** |
 | nftables TProxy kernel module | **No** | **Yes** |

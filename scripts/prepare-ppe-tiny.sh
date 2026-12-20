@@ -43,6 +43,17 @@ for entry in applications/luci-app-homeproxy themes/luci-theme-argon application
   cp -a "$work/luci/$entry" package/ax6-luci/
 done
 
+sh ../scripts/homeproxy-dns.sh prepare package/ax6-luci/luci-app-homeproxy/root/etc/init.d/homeproxy
+sh ../scripts/homeproxy-singbox.sh prepare \
+  package/ax6-luci/luci-app-homeproxy/root/etc/homeproxy/scripts \
+  feeds/packages/net/sing-box/Makefile
+
+# Match HomeProxy's IP/MAC hint provider to this checkout's firewall widgets.
+sh ../scripts/homeproxy-hosts.sh \
+  package/ax6-luci/luci-app-homeproxy/htdocs/luci-static/resources/view/homeproxy/client.js \
+  feeds/luci/applications/luci-app-firewall/htdocs/luci-static/resources/tools/firewall.js \
+  feeds/luci/modules/luci-base/htdocs/luci-static/resources/network.js
+
 python3 - <<'PY'
 from pathlib import Path
 
