@@ -17,17 +17,18 @@ function list(parent,changes,lan){
   for(const row of rows){
    const [op,id,key,val]=row
    const option=row.length===4||op==='remove'&&row.length===3
+   const nodeLabel=config==='homeproxy'&&key==='label'&&op==='set'&&option
    const path=[config,id,...(option?[key]:[])].join('.')
    const item=node(parent,'div','')
    const info=node(item,'div','')
-   node(info,'strong',(Object.hasOwn(verbs,op)?verbs[op]:op)+' '+(option&&Object.hasOwn(fields,key)?fields[key]:option?key:id))
+   node(info,'strong',nodeLabel?'节点名称':(Object.hasOwn(verbs,op)?verbs[op]:op)+' '+(option&&Object.hasOwn(fields,key)?fields[key]:option?key:id))
    const move=config==='dhcp'&&key==='ip'?window.tideLeaseMoves?.get(id):null
    node(info,'small',move?.to===String(val)?move.name:path)
    const value=option?val:key
    if(op!=='remove'&&value!=null){
     // Only known non-secret values may be shown in clear text.
     const safe=option?Object.hasOwn(fields,key)&&!['key','password'].includes(key)&&op!=='rename':['order','add','rename','set'].includes(op)
-    const result=node(item,'b',safe?String(value):'已隐藏')
+    const result=node(item,'b',safe||nodeLabel?String(value):'已隐藏')
     if(move?.to===String(val)){
      const old=document.createElement('small')
      old.textContent=move.from+' →'
@@ -70,7 +71,7 @@ window.tideReview=function(api){
    details.type='button'
    details.onclick=()=>{dialog.close();api.native()}
   }
-  const lan=changes.network?.some(r=>r[1]==='lan'&&['ipaddr','netmask'].includes(r[2]))
+  const lan=changes.network?.some(r=>r[1]==='lan'&&r[2]==='ipaddr'&&['set','list-add'].includes(r[0])&&String(r[3]).split('/')[0]!==activeIP)
   target=api.destination?.(changes,activeIP)
   note.textContent=warning||(target?'应用后将尝试自动跳转到 '+target+'。若断线，请重新连接网络。':lan?(api.demo?'演示模式，仅模拟跳转。':'切换后请重新连接网络，并在倒计时内通过新地址登录。'):'')
   if(!count(changes))note.textContent='没有待应用的配置。'

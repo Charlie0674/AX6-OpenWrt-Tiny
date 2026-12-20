@@ -28,7 +28,7 @@
 	} catch (e) {}
 
 	const route = length(ctx.path) > length(ctx.request_path) ? ctx.path : ctx.request_path;
-	const boardinfo = ubus.call('system', 'board');
+	const boardinfo = ubus.call('system', 'board') ?? {};
 
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
@@ -57,8 +57,10 @@
 		{% if (css): %}
 		<style title="text/css">{{ css }}</style>
 		{% endif %}
+		{% if (!tide_login): %}
 		<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
 		<script src="{{ resource }}/cbi.js"></script>
+		{% endif %}
 	</head>
 
 	<body class="lang_{{ dispatcher.lang }} {{ entityencode(striptags(node?.title ?? ''), true) }}" data-page="{{ entityencode(join('-', route), true) }}">
@@ -106,9 +108,18 @@
 		{% elif (join('-', route) == 'admin-system-system' && access('/etc/config/argon') && dispatcher.lookup("admin/system/argon-config")?.node?.satisfied): %}
 			<div class="tide-look"><a href="{{ dispatcher.build_url("admin/system/argon-config") }}">登录外观 ›</a></div>
 		{% endif %}
-		{% if (join('-', route) == 'admin-status-overview' || join('-', route) == 'admin-status'): %}
+		{% const overview = join('-', route) == 'admin-status-overview' || join('-', route) == 'admin-status' %}
+		{% if (overview && http.getenv('QUERY_STRING') == 'tide_native=1'): %}
+			<section id="tide-native">
+				<a href="{{ dispatcher.build_url('admin/status/overview') }}">‹ 返回网络概览</a>
+				<h2>端口与系统详情</h2>
+				<div role="status"><span>LuCI 暂未返回可显示的状态信息。</span> <a href="?tide_native=1">重新加载</a></div>
+			</section>
+		{% elif (overview): %}
 			<link rel="stylesheet" href="{{ media }}/deck.css">
-			<div id="tide" data-peer="{{ entityencode(http.getenv('REMOTE_ADDR') ?? '', true) }}"></div>
+			<div id="tide" data-model="{{ entityencode(boardinfo.model ?? boardinfo.hostname ?? 'OpenWrt', true) }}" data-peer="{{ entityencode(http.getenv('REMOTE_ADDR') ?? '', true) }}">
+				<div role="status" class="native">正在加载网络概览… <a href="?tide_native=1">仅看 LuCI 原生概览</a></div>
+			</div>
 			<script defer src="{{ media }}/wifi.js"></script>
 			<script defer src="{{ media }}/dashboard.js"></script>
 			<script defer src="{{ media }}/read.js"></script>

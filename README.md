@@ -148,7 +148,7 @@ Tiny 版本请改用 [`configs/redmi-ax6-ppe-tiny-stock.config`](configs/redmi-a
 
 ### 可选 Tide 海潮主题
 
-Tiny Plus 会单独构建 `luci-theme-tide` 2.8 的 APK。构建成功后，可在对应的 `ax6-release-tiny-plus-*` Actions 产物中找到 APK 和 SHA256 校验值。本地编译的 APK 位于 `bin/` 的软件包目录下。请使用与当前 Tiny Plus 固件构建匹配、由系统信任的 APK。
+Tiny Plus 会单独构建 `luci-theme-tide` 2.8.13 的 APK。构建成功后，可在对应的 `ax6-release-tiny-plus-*` Actions 产物中找到 APK 和 SHA256 校验值。本地编译的 APK 位于 `bin/` 的软件包目录下。请使用与当前 Tiny Plus 固件构建匹配、由系统信任的 APK。
 
 安装后，在 LuCI「系统 → 系统 → 语言和界面」选择 Tide。主题提供明暗模式、网络概览和登录页，可读取已有 Argon 外观配置。可在同一位置切回 Argon。
 

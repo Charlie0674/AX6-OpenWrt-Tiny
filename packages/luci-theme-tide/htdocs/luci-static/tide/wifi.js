@@ -1,4 +1,4 @@
-/* Current session only. Stage one AP's MAC filter and leave apply/revert to LuCI. */
+/* Current session only. Stage MAC filters across local Wi-Fi APs and leave apply/revert to LuCI. */
 (() => {
 'use strict'
 const valid=mac=>/^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac)&&!(parseInt(mac,16)&1)&&mac!=='00:00:00:00:00:00'
@@ -23,8 +23,8 @@ window.tideWifi=function(rpc,ui,wireless,hosts){
   // Retain only fields needed to resolve an AP and its list. Never retain keys.
   saved=Object.entries(values).filter(([,s])=>s['.type']==='wifi-iface').map(([id,s])=>{
    const list=Array.isArray(s.maclist)?s.maclist:String(s.maclist||'').split(/\s+/).filter(Boolean)
-   const filter=s.macfilter||''
-   const restricted=s.macfile||!list.every(v=>valid(normalize(v)))||(!filter&&list.length)||
+   const filter=s.macfilter==='disable'?'':s.macfilter||''
+   const restricted=s.macfile||s.maclist_file||!list.every(v=>valid(normalize(v)))||(!filter&&list.length)||
     !['','deny'].includes(filter)||!/^\w+$/.test(id)
    const network=[s.network].flat().join(' ').trim()
    return {id,network,enabled:s.disabled!=='1',radio:s.device,ssid:s.ssid,ap:['ap','ap-wds'].includes(s.mode),filter,list,restricted:!!restricted}
@@ -49,13 +49,31 @@ window.tideWifi=function(rpc,ui,wireless,hosts){
   const edited=pending?.changes&&Object.values(pending.changes).some(c=>c.length)
   const locked=!canEdit?'无线设置只读':!pending?.changes?'无法核对待应用配置':edited?'有配置待应用，列表可能包含暂存的更改。请先在 LuCI 核对。':''
   const reason=s=>locked||(!s?'无法核对无线接口':s.filter==='allow'?'使用白名单':s.restricted?'请在无线设置管理':'')
-  for(const s of sections||[]){
-   if(s.ap&&s.filter==='deny')
-    for(const mac of new Set(s.list.map(normalize)))if(valid(mac))
-     blocked.push({...make(mac),sid:s.id,ssid:s.ssid,link:s.radio,disabled:reason(s),blocked:true})
+  const aps=(sections||[]).filter(s=>s.ap)
+  const managed=aps.filter(s=>!s.restricted)
+  const scope=JSON.stringify(aps.map(s=>[s.id,s.ssid,s.radio,s.network,s.filter,s.restricted]))
+  const excluded=aps.filter(s=>s.restricted).map(s=>s.ssid||s.id).join('、')
+  const denied=new Map()
+  for(const s of aps){
+   if(s.filter!=='deny')continue
+   for(const mac of new Set(s.list.map(normalize))){
+    if(!valid(mac))continue
+    if(!denied.has(mac))denied.set(mac,[])
+    denied.get(mac).push(s)
+   }
+  }
+  for(const [mac,networks] of denied){
+   const d=make(mac)
+   const editable=networks.filter(s=>!s.restricted)
+   const missing=managed.length-editable.length
+   const disabled=locked||(!editable.length?'需单独管理':'')
+   blocked.push({...d,blocked:true,scope,excluded,disabled,
+    ids:editable.map(s=>s.id),ssid:networks.map(s=>s.ssid||s.id).join('、'),
+    coverage:missing?'部分 Wi-Fi':excluded?'已覆盖 '+networks.length+' 个网络':'全部 Wi-Fi',
+    extend:!!(missing&&!locked&&self&&!d.self)})
   }
   let partial=!devices||!Object.keys(devices).length
-  const tasks=[],bands=new Map()
+  const tasks=[]
   for(const [radio,r] of Object.entries(devices||{})){
    if(!Array.isArray(r.interfaces)){if(r.up)partial=true;continue}
    for(const w of r.interfaces){
@@ -64,7 +82,6 @@ window.tideWifi=function(rpc,ui,wireless,hosts){
     const s=resolve(sections,w.section,radio,ssid)
     const freq=w.iwinfo?.frequency
     const link=freq>0?(freq<3000?'2.4':freq<5925?'5':'6')+' GHz':radio
-    if(s)bands.set(s.id,link)
     tasks.push(opt(assoc(w.ifname)).then(data=>{
      if(!Array.isArray(data?.results)){partial=true;return}
      for(const station of data.results){
@@ -72,7 +89,7 @@ window.tideWifi=function(rpc,ui,wireless,hosts){
       if(!valid(mac))continue
       const d=make(mac)
       const disabled=reason(s)||(d.self?'本机':!self?'未识别管理设备':s.list.some(m=>normalize(m)===mac)?'已在黑名单':'')
-      online.push({...d,sid:s?.id,ssid,link,signal:station.signal,disabled,wifi:true})
+      online.push({...d,sid:s?.id,ssid,link,scope,excluded,signal:station.signal,disabled,wifi:true})
      }
     }))
    }
@@ -81,25 +98,6 @@ window.tideWifi=function(rpc,ui,wireless,hosts){
   const present=new Set(online.map(d=>d.mac))
   const other=[...seen.values()].filter(d=>!present.has(d.mac))
   const clients=[...online,...other]
-  // Pair only the other band of a unique, matching AP on the same LAN.
-  const base=name=>String(name).replace(/[-_ ]?(?:2[.]?4|5)g(?:hz)?$/i,'')
-  for(const d of [...online,...blocked]){
-   const src=sections?.find(v=>v.id===d.sid)
-   if(!src)continue
-   d.link=bands.get(src.id)||d.link
-   if(!src.enabled||!src.network||!/^[\w-]+$/.test(src.network))continue
-   const opposite={'5 GHz':'2.4 GHz','2.4 GHz':'5 GHz'}[d.link]
-   if(!opposite)continue
-   const peers=sections.filter(v=>v.ap&&v.enabled&&v.radio!==src.radio&&v.network===src.network&&bands.get(v.id)===opposite)
-   const peer=only(peers.filter(v=>v.ssid===src.ssid))||only(peers.filter(v=>base(v.ssid)===base(src.ssid)))||only(peers)
-   if(!peer){
-    if(peers.length)d.disabled=d.disabled||'无线接口不唯一'
-    continue
-   }
-   if(reason(peer)){d.disabled=d.disabled||reason(peer);continue}
-   if(peer.list.some(m=>normalize(m)===d.mac)!==!!d.blocked)continue
-   d.partner={sid:peer.id,ssid:peer.ssid,link:opposite,network:peer.network}
-  }
   const notice=[partial?'无线关联表读取不完整，在线数量可能不全。':'',locked||(online.length&&!self?'未识别当前管理设备，已暂停拉黑。':'')].filter(Boolean).join(' ')
   return {clients,blocked,available:!!sections,partial,notice,onlineCount:partial&&!online.length?null:present.size,sections}
  }
@@ -107,22 +105,21 @@ window.tideWifi=function(rpc,ui,wireless,hosts){
   const {sections,...list}=await scan(hints,force)
   return list
  }
- async function stage(target){
+ async function stage(target,extend=false){
   const {mac,sid,blocked}=target
-  if(!canEdit||!valid(mac)||!sid)throw Error('当前会话无法管理此设备。')
+  if(!canEdit||!valid(mac)||(!blocked&&!sid)||(extend&&!blocked))throw Error('当前会话无法管理此设备。')
   const fresh=await scan(await hosts(),true)
-  const item=only((blocked?fresh.blocked:fresh.clients).filter(d=>d.sid===sid&&d.ssid===target.ssid&&d.mac===mac))
-  if(!item||item.disabled||(!blocked&&!item.wifi))throw Error(item?.disabled||'设备或网络已变化，请刷新后重试。')
-  const ids=[sid]
-  if(item.partner||target.partner){
-   const p=item.partner
-   if(!p||!target.partner||['sid','ssid','network','link'].some(k=>p[k]!==target.partner[k]))
-    throw Error('另一频段已变化，请刷新后重新确认。')
-   ids.push(p.sid)
-  }
+  const item=blocked?fresh.blocked.find(d=>d.mac===mac):
+   only(fresh.clients.filter(d=>d.wifi&&d.sid===sid&&d.ssid===target.ssid&&d.mac===mac))
+  if(!item||item.scope!==target.scope||extend&&!item.extend||!extend&&item.disabled||
+     blocked&&JSON.stringify(item.ids)!==JSON.stringify(target.ids))
+   throw Error(item?.disabled||'设备或网络已变化，请刷新。')
+  const undo=blocked&&!extend
+  const ids=fresh.sections.filter(s=>s.ap&&!s.restricted&&s.list.some(v=>normalize(v)===mac)===!!undo).map(s=>s.id)
+  if(!ids.length)throw Error('规则已变化，请刷新。')
   const edits=ids.map(id=>{
    const s=fresh.sections.find(s=>s.id===id)
-   const list=blocked?s.list.filter(v=>normalize(v)!==mac):[...s.list,mac]
+   const list=undo?s.list.filter(v=>normalize(v)!==mac):[...s.list,mac]
    return ()=>list.length?set('wireless',id,{macfilter:'deny',maclist:list}):remove('wireless',id,['maclist','macfilter'])
   })
   const check=await changes()
@@ -137,7 +134,7 @@ window.tideWifi=function(rpc,ui,wireless,hosts){
   }catch{
    const partial=await opt(changes())
    if(partial?.changes)ui.changes.renderChangeIndicator(partial.changes)
-   throw Error('暂存未全部确认。请检查 LuCI 待应用更改，若只写入了部分规则，请撤销后再试。')
+   throw Error('部分更改可能已暂存，请撤销后重试。')
   }
  }
  return {read,stage}

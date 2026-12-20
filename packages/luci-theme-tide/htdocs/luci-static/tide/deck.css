@@ -1,13 +1,3 @@
-body:is([data-page="admin-status"],[data-page="admin-status-overview"]) #maincontent #view .cbi-section.fade-in div:has(> .ifacebox img[src*="port_"]){
- grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))!important;gap:12px;padding:0 20px 20px;
-}
-body:is([data-page="admin-status"],[data-page="admin-status-overview"]) #maincontent #view .ifacebox:has(img[src*="port_"]){
- margin:0!important;min-width:0!important;max-width:none!important;
- border:1px solid var(--line);padding:13px;border-radius:13px;background:var(--soft);box-shadow:none;
-}
-body:is([data-page="admin-status"],[data-page="admin-status-overview"]) #maincontent #view .ifacebox:has(img[src*="port_"]) .ifacebox-head{background:none;color:var(--ink);border:none;text-transform:uppercase}
-body:is([data-page="admin-status"],[data-page="admin-status-overview"]) #maincontent #view .ifacebox:has(img[src*="port_"]) .ifacebox-body{padding:6px;line-height:1.6}
-body:is([data-page="admin-status"],[data-page="admin-status-overview"]) #maincontent #view .ifacebox:has(img[src*="port_"]) .ifacebox-body:last-child>.cbi-tooltip-container{text-align:center!important;font-size:12px!important;color:var(--sub)}
 @media(min-width:1000px){
  body:is([data-page="admin-status"],[data-page="admin-status-overview"]) #maincontent :is(#view,#view>div:first-child):has(>.cbi-section.fade-in){
    display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;

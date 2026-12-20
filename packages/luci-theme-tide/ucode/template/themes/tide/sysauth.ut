@@ -3,10 +3,10 @@
  Copyright 2022 Jo-Philipp Wich <jo@mein.io>
  Licensed to the public under the Apache License 2.0.
 -#}
-{% if (auth_fields || auth_html || auth_message): %}
+{% if (auth_fields || auth_html || auth_message || auth_assets || dispatcher.rollback_pending() || trigger_apply || trigger_revert): %}
 	{% include('themes/bootstrap/sysauth') %}
 {% else %}
-{% include('header', { blank_page: true }) %}
+{% include('themes/tide/header', { blank_page: true, tide_login: true }) %}
 <link rel="stylesheet" href="{{ media }}/login.css">
 <main id="harbor">
 	{% include('themes/tide/wallpaper') %}
@@ -27,7 +27,7 @@
 		<input id="luci_username" name="luci_username" type="text" autocapitalize="none" spellcheck="false" autocomplete="username" value="{{ entityencode(duser, true) }}">
 		<label for="luci_password">{{ _('Password') }}</label>
 		<div class="pass">
-			<input id="luci_password" name="luci_password" type="password" autocomplete="current-password" placeholder="请输入管理密码">
+			<input id="luci_password" name="luci_password" type="password" autocomplete="current-password" autofocus enterkeyhint="go" placeholder="请输入管理密码">
 			<button type="button" id="reveal" hidden aria-label="显示密码" aria-pressed="false">
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
 			</button>
@@ -39,6 +39,28 @@
 <script>
 (() => {
  const b=document.getElementById('reveal'),p=document.getElementById('luci_password')
+ const form=p.form,submit=form.querySelector('[type=submit]')
+ let resetTimer
+ function reset(){
+  clearTimeout(resetTimer)
+  submit.disabled=false
+  form.removeAttribute('aria-busy')
+ }
+ window.addEventListener('pageshow',reset)
+ form.addEventListener('submit',event=>{
+  if(submit.disabled){event.preventDefault();return}
+  submit.disabled=true
+  form.setAttribute('aria-busy','true')
+  resetTimer=setTimeout(reset,12000)
+ })
+ form.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'||event.isComposing||event.keyCode===229||event.defaultPrevented||
+     !event.target.matches('input')||event.altKey||event.ctrlKey||event.metaKey)return
+  event.preventDefault()
+  if(event.repeat||submit.disabled)return
+  if(form.requestSubmit)form.requestSubmit(submit)
+  else submit.click()
+ })
  b.hidden=false
  b.onclick=()=>{
   const show=p.type==='password'
@@ -48,5 +70,5 @@
  }
 })()
 </script>
-{% include('footer', { blank_page: true }) %}
+{% include('themes/tide/footer', { blank_page: true }) %}
 {% endif %}

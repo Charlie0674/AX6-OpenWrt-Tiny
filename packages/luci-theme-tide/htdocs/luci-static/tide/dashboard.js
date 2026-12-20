@@ -14,7 +14,7 @@ const paths={
  router:'M3 13h18v7H3zM7 17h1m3 0h1M6 13V7m12 6V7M9 5q3-3 6 0M11 8q1-1 2 0',
  port:'M3 4h18v13h-5v3H8v-3H3zM7 8v4m3-4v4m4-4v4m3-4v4',
  x:'M6 6l12 12M6 18 18 6',pause:'M8 5v14M16 5v14',play:'M6 4v16l14-8z',
- refresh:'M3 4v6h6m-6 0a9 9 0 1 1 1 7',wifi:'M2 8q10-9 20 0M5 12q7-6 14 0m-11 4q4-4 8 0m-4 4h.1',
+ refresh:'M3 4v6h6m-6 0a9 9 0 1 1 1 7',wifi:'M1.63 7.98a15.5 15.5 0 0 1 20.74 0M4.71 11.4a10.9 10.9 0 0 1 14.58 0M7.78 14.82a6.3 6.3 0 0 1 8.44 0M11.2 19.5a.8.8 0 1 1 1.6 0 .8.8 0 0 1-1.6 0',
  search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
  box:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10',
  map:'M2 9h6v6H2zM16 3h6v6h-6zM16 15h6v6h-6zM8 12h4V6h4m-4 6v6h4',
@@ -67,7 +67,7 @@ function spark(points,k){
 window.mountTide=function(api){
  const root=api.root||document.getElementById('tide')
  if(!root)return
- root.innerHTML='<div class="board"></div><dialog aria-label="网络详情"></dialog>'
+ root.innerHTML='<div class="board"><div role="status" class="native">正在读取网络状态… <a href="?tide_native=1">仅看 LuCI 原生概览</a></div></div><dialog aria-label="网络详情"></dialog>'
  const $=s=>root.querySelector(s),board=$('.board'),dlg=$('dialog')
  let state,updated=0,busy=false,err='',range=2,paused=false,expanded=false,series=[]
  let flows=null,loading=false,flowTime,reason='',mode=0,protocol=0,query='',selected='',page=0,exact='',current=''
@@ -126,7 +126,7 @@ window.mountTide=function(api){
  const alias=mac=>{try{return localStorage.getItem(aliases+mac)||''}catch{return ''}}
  const nameOf=d=>alias(d.mac)||d.name||(managing()?'未命名设备':d.mac)
  const mobileIcon=d=>d.icon||(/phone|android|ipad/i.test(d.name)?'phone':d.name?'pc':'unknown')
- let filter=0,keyword='',device,rows=[],saving=false,feedback='',inventory
+ let filter=0,keyword='',device,extend=false,rows=[],saving=false,feedback='',inventory
  const managing=()=>location.hash==='#tide-devices'
  function title(text){
   return `<div class="decktitle"><h1>${text}</h1><span class="model">${esc(state.model)}</span>${api.demo?'<span class="example">演示</span>':''}
@@ -141,7 +141,6 @@ window.mountTide=function(api){
   <h3>${icon('devices',21)}设备管理${btn('back','返回概览 '+icon('right',14))}</h3>
   <div class="filters">${tabs('filter',labels,filter)}<label>${icon('search',17)}<input type="search" id="device-search" aria-label="搜索设备名、IP 或 MAC" placeholder="搜索设备名、IP 或 MAC" value="${esc(keyword)}"></label></div>
   ${inventory.notice?'<div class="hint">'+esc(inventory.notice)+'</div>':''}
-  ${filter===1?'<div class="hint">这里包含有线设备与历史记录，无法确认当前在线状态。</div>':filter===2?'<div class="hint">每条规则只对列出的无线网络生效。'+(!inventory.available?'无法读取无线配置。':'')+'</div>':''}
   <div class="entries"></div></section>`
  }
  function entries(){
@@ -150,12 +149,12 @@ window.mountTide=function(api){
   const pool=filter===2?inventory.blocked:inventory.clients.filter(d=>!!d.wifi===(filter===0))
   const match=pool.filter(d=>[nameOf(d),d.name,d.mac,d.mac.replaceAll(':',''),d.ip,d.ssid].join(' ').toLowerCase().includes(q))
   rows=match
-  $('.entries').innerHTML=`<div class="entry fields"><span>设备名称</span><span>IP 地址</span><span>MAC 地址</span><span>${filter===1?'记录来源':'无线网络'}</span><span>操作</span></div>
+  $('.entries').innerHTML=`<div class="entry fields"><span>设备名称</span><span>IP 地址</span><span>MAC 地址</span><span>${filter===1?'记录来源':filter===2?'范围':'无线网络'}</span><span>操作</span></div>
   ${rows.map((d,i)=>`<div class="entry">
     <button type="button" data-do="device" data-val="${i}"><b class="bubble">${icon(mobileIcon(d),20)}</b><strong>${esc(nameOf(d))}</strong>${d.self?'<em>本机</em>':''}</button>
     <span class="ip">${esc(d.ip||'未获取')}</span><span class="mac">${esc(d.mac)}</span>
-    <span class="wire">${icon(d.wifi?'wifi':d.blocked?'ban':'list',16)} ${filter===1?'主机记录':esc(d.ssid)} <small>${esc(d.link||'')}</small></span>
-    <div class="ops">${btn('device','详情',i)}${d.wifi||d.blocked?d.disabled?'<small title="'+esc(d.disabled)+'">'+(d.self?'管理中':esc(d.disabled))+'</small>':btn('action',d.blocked?'解除':'拉黑',i):''}</div>
+    <span class="wire">${icon(d.wifi?'wifi':d.blocked?'ban':'list',16)} ${filter===1?'主机记录':esc(d.coverage||d.ssid)} ${d.link?'<small>'+esc(d.link)+'</small>':''}</span>
+    <div class="ops">${btn('device','详情',i)}${d.extend?btn('extend','全部拉黑',i):''}${d.wifi||d.blocked?d.disabled?'<small title="'+esc(d.disabled)+'">'+(d.self?'管理中':esc(d.disabled))+'</small>':btn('action',d.blocked?'解除':'拉黑',i):''}</div>
    </div>`).join('')||'<div class="blank">'+(q?'没有匹配的设备':filter===0&&inventory.partial?'未能读取 Wi-Fi 在线设备，请检查无线状态和权限':filter===2&&!inventory.available?'黑名单不可用':['没有已连接的 Wi-Fi 设备','暂无其他设备记录','黑名单为空'][filter])+'</div>'}
    `
  }
@@ -170,7 +169,10 @@ window.mountTide=function(api){
   ${list.length>5?btn('expand',expanded?'收起列表':'展开全部 '+list.length+' 台终端'):''}</section>`
  }
  function render(){
-  if(!state){board.innerHTML=err?'<div class="fault">'+esc(err)+' '+btn('refresh','重试')+'</div>':'';return}
+  if(!state){
+   if(err)board.innerHTML='<div class="fault">'+esc(err)+' '+btn('refresh','重试')+' <a href="?tide_native=1">仅看 LuCI 原生概览</a></div>'
+   return
+  }
   root.dataset.view=managing()?'devices':'home'
   if(managing()){
    board.innerHTML=title('我的设备')+(err?'<div class="fault">'+esc(err)+'</div>':'')+(feedback?'<div class="hint" role="status">'+esc(feedback)+'</div>':'')+(inventory?list():'<div class="blank">'+(err?'读取失败，请重试。':'正在读取设备…')+btn('back','返回概览')+'</div>')
@@ -182,7 +184,7 @@ window.mountTide=function(api){
    <div class="columns"><section class="card traffic"><h3>${icon('chart',20)}实时流量<small>Mbps</small>
    <div class="keys push"><i></i>下载<i></i>上传</div>${tabs('range',['1 分钟','5 分钟','15 分钟'],range)}</h3>${chart(series,spans[range],updated)}</section>
    ${network()}${clients()}${health()}</div>
-   <div class="native"><strong>LuCI 原生概览</strong><a href="#view">查看端口与系统详情 ${icon('right',15)}</a></div>`
+   <div class="native"><strong>LuCI 原生概览</strong><a href="${api.demo?'#view':'?tide_native=1'}" data-do="details">查看端口与系统详情 ${icon('right',15)}</a></div>`
  }
  window.addEventListener('hashchange',()=>{
   if(!root.isConnected)return
@@ -205,22 +207,24 @@ window.mountTide=function(api){
   if(!d)return
   device=d;current='device';dlg.className='drawer'
   dlg.innerHTML=`<h3>${icon(mobileIcon(d),22)}${esc(nameOf(d))}${control('close','x','关闭')}</h3>
-   ${[['设备名称',d.name||'未命名设备'],['IP 地址',d.ip],['MAC 地址',d.mac],...(d.ssid?[['无线网络',d.ssid],['频段或接口',d.link]]:[['来源','LuCI 主机记录']]),...(d.signal?[['信号',d.signal+' dBm']]:[])].map(([k,v])=>`<div class="pair"><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}
+   ${[['设备名称',d.name||'未命名设备'],['IP 地址',d.ip],['MAC 地址',d.mac],...(d.ssid?[['无线网络',d.ssid],...(d.link?[['频段或接口',d.link]]:[])]:[['来源','LuCI 主机记录']]),...(d.signal?[['信号',d.signal+' dBm']]:[])].map(([k,v])=>`<div class="pair"><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}
    <div class="alias"><label for="alias">设备备注 · 仅保存在此浏览器</label><div class="row"><input id="alias" maxlength="32" placeholder="例如，客厅电视" value="${esc(alias(d.mac))}">${btn('rename','保存')}</div><small role="status"></small></div>
    ${api.demo&&d.down!=null?'<div class="pair">下载 / 上传<strong>'+rate(d.down)+' / '+rate(d.up)+'</strong></div>':''}
    ${d.ip?btn('specific','查看此 IP 的连接 '+icon('right'),esc(d.ip)):''}
    ${!managing()?btn('manage','管理 Wi-Fi 设备'):d.disabled?'<div class="hint">'+esc(d.disabled)+'</div>':d.wifi||d.blocked?btn('action',d.blocked?'解除拉黑':'拉黑此设备','detail'):''}`
   if(!dlg.open)dlg.showModal()
  }
- function confirmDevice(d){
-  if(!d||d.disabled||saving)return
+ function confirmDevice(d,fill=false){
+  if(!d||saving||(fill?!d.extend:d.disabled))return
+  extend=fill
   current='confirm';device=d
-  const action=d.blocked?'解除拉黑':'拉黑'
+  const action=fill?'全部拉黑':d.blocked?'解除拉黑':'拉黑'
   dlg.className='verify'
-  dlg.innerHTML=`<h3>${icon(d.blocked?'wifi':'ban',22)}确认${action}这台设备？</h3>
+  dlg.innerHTML=`<h3>${icon(d.blocked&&!fill?'wifi':'ban',22)}${fill?'在其余网络拉黑此设备？':'确认'+action+'这台设备？'}</h3>
     <div class="pair">设备<strong>${esc(nameOf(d))}</strong></div>
     <div class="pair">IP 地址<strong>${esc(d.ip)}</strong></div>
     <div class="pair">MAC 地址<strong>${esc(d.mac)}</strong></div>
+    ${d.excluded?'<div class="pair">单独管理<strong>'+esc(d.excluded)+'</strong></div>':''}
     <div class="fault" role="alert"></div><div class="row">${btn('close','取消')}${btn('confirm',api.demo?'确认'+action:'暂存并核对')}</div>`
   if(!dlg.open)dlg.showModal()
   else dlg.querySelector('button').focus()
@@ -231,8 +235,8 @@ window.mountTide=function(api){
   saving=true
   dlg.querySelectorAll('button').forEach(b=>b.disabled=true)
   try{
-   const review=await api.stage(device)
-   feedback=api.demo?(device.blocked?'演示已解除拉黑，设备需重新连接。':'演示已拉黑，可在黑名单中解除。'):'已暂存，请在 LuCI 核对更改并应用或撤销。'
+   const review=await api.stage(device,extend)
+   feedback=api.demo?'':'已暂存'
    dlg.close()
    await refresh(true)
    if(review)review()
@@ -248,7 +252,7 @@ window.mountTide=function(api){
   busy=true
   const devices=managing()
   try{
-   if(!devices||!state)state=await api.read()
+   if(!devices||!state)state=await api.read(force)
    if(devices)inventory=await api.inventory(force)
    updated=Date.now()
    err=''
@@ -260,7 +264,10 @@ window.mountTide=function(api){
   }finally{
    busy=false
    if(devices!==managing())refresh(true)
-   else render()
+   else try{render()}catch{
+    delete root.dataset.view
+    board.innerHTML='<div class="fault">网络概览显示失败。 '+btn('refresh','重试')+' <a href="?tide_native=1">仅看 LuCI 原生概览</a></div>'
+   }
   }
  }
  function groups(rows,key){
@@ -349,6 +356,16 @@ window.mountTide=function(api){
   if(!b)return
   const k=b.dataset.do,val=b.dataset.val
   switch(k){
+   case 'details':{
+    if(api.demo||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+    // Never jump to an empty #view. Let the link request a fresh native page.
+    const first=Array.from(document.querySelectorAll('#view .cbi-section')).find(n=>n.offsetHeight)
+    if(first){
+     e.preventDefault()
+     first.scrollIntoView({block:'start'})
+    }
+    return
+   }
    case 'pause':if(pollButton())return pollButton().click()
     paused=!paused;render();if(current==='connections')modal();return
    case 'refresh':feedback='';return refresh(true)
@@ -361,6 +378,7 @@ window.mountTide=function(api){
    case 'summary-device':return showDevice(state.clients[+val])
    case 'filter':filter=+val;keyword='';feedback='';return render()
    case 'device':return showDevice(rows[+val])
+   case 'extend':return confirmDevice(rows[+val],true)
    case 'action':return confirmDevice(val==='detail'?device:rows[+val])
    case 'confirm':return submit()
    case 'rename':{

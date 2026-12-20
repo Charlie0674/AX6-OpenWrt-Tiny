@@ -1,0 +1,292 @@
+#!/usr/bin/ucode
+// No daemon. Only cron and explicit LuCI requests enter this program.
+import * as fs from 'fs';
+import * as nl from 'nl80211';
+import * as ubus from 'ubus';
+import * as uci from 'uci';
+
+const C = nl.const, bus = ubus.connect(null, 2), cfg = uci.cursor();
+const cron = '/etc/crontabs/root', job = '0 4,10,16,22 * * * /usr/libexec/tide-radio tick >/dev/null # tide-radio';
+const run = '/var/run/tide-radio', last = run + '.json', game = run + '.game';
+const op = ARGV[0] || 'status';
+function read(path) {
+	try { return json(fs.readfile(path)); } catch(e) { return null; }
+}
+function save(path, data) {
+	let raw = sprintf('%J', data);
+	let f = fs.open(path+'.new','w',0600);
+	if (!f) return false;
+	let size = f.write(raw);
+	f.close();
+	return size == length(raw) && fs.rename(path+'.new', path);
+}
+function schedule(enable) {
+	let orig = fs.readfile(cron);
+	if (orig == null && fs.lstat(cron)) return false;
+	orig ??= '';
+	if (enable && system('/etc/init.d/cron enabled >/dev/null 2>&1') != 0) return false;
+	let lines = filter(split(orig, '\n'), l => l != job);
+	if (enable) {
+		if (lines[-1] == '') pop(lines);
+		push(lines, job, '');
+	}
+	let next = join('\n', lines);
+	if (orig == next) return true;
+	if ((fs.readfile(cron) ?? '') != orig) return false;
+	let p = fs.popen('/usr/bin/crontab -c /etc/crontabs -', 'w');
+	if (!p) return false;
+	p.write(next);
+	if (p.close() != 0 || (fs.readfile(cron) ?? '') != next) return false;
+	if (enable && system('/etc/init.d/cron running >/dev/null 2>&1 || /etc/init.d/cron start >/dev/null 2>&1') != 0) {
+		schedule(false);
+		return false;
+	}
+	return true;
+}
+function dump(command, args) {
+	nl.error();
+	let rows = nl.request(command, C.NLM_F_DUMP, args || {});
+	if (nl.error() || rows === false) die('netlink');
+	return rows === true || rows == null ? [] : rows;
+}
+function aps() {
+	return filter(dump(C.NL80211_CMD_GET_INTERFACE), i => i.iftype == C.NL80211_IFTYPE_AP && i.wiphy_freq);
+}
+function stations() {
+	let out = [];
+	for (let i in aps())
+		for (let s in dump(C.NL80211_CMD_GET_STATION, {dev:i.ifname}))
+			if (s.mac && s.sta_info?.airtime_weight > 0)
+				push(out, {dev:i.ifname, mac:uc(s.mac), weight:s.sta_info.airtime_weight});
+	return out;
+}
+function active(rows) {
+	let old = read(game);
+	if (old) for (let r in rows)
+		if (r.mac == old.mac && r.dev == old.dev && r.weight == 384) return r;
+	return null;
+}
+function prioritize(mac) {
+	let rows = stations(), target = active(rows);
+	if (mac) {
+		if (target || !match(mac, /^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/)) return false;
+		let found = filter(rows, r => r.mac == mac && r.weight == 256);
+		if (length(found) != 1 || !save(game, found[0])) return false;
+		target = found[0];
+	} else if (!target) {
+		fs.unlink(game);
+		return true;
+	}
+	let args = {dev:target.dev, mac:target.mac, airtime_weight:mac ? 384 : 256};
+	nl.error();
+	nl.request(C.NL80211_CMD_SET_STATION, 0, args);
+	let err = nl.error();
+	let check = filter(stations(), r => r.mac == target.mac && r.dev == target.dev);
+	let ok = !err && length(check) == 1 && check[0].weight == args.airtime_weight;
+	if (ok && !mac) fs.unlink(game);
+	return ok;
+}
+function idle(i) {
+	let all = filter(dump(C.NL80211_CMD_GET_INTERFACE), a => a.wiphy == i.wiphy);
+	let a = all[0], dev = i.ifname;
+	if (length(all) != 1 || a.ifname != dev || a.wiphy_freq != i.wiphy_freq ||
+	    a.channel_width != i.channel_width || a.center_freq1 != i.center_freq1) return false;
+	let clients = bus.call('hostapd.'+dev, 'get_clients', {})?.clients;
+	return type(clients) == 'object' && !length(keys(clients)) && !length(dump(C.NL80211_CMD_GET_STATION, {dev}));
+}
+function current(dev) {
+	for (let r in dump(C.NL80211_CMD_GET_SURVEY, {dev}))
+		if (r.survey_info?.in_use) return r.survey_info;
+	return {};
+}
+function crowded(dev) {
+	let a = current(dev);
+	sleep(300);
+	let b = current(dev);
+	let total = b.time-a.time, busy = b.busy-a.busy;
+	return a.time != null && a.busy != null && b.frequency == a.frequency &&
+	       total >= 150 && busy <= total && busy >= total*0.45;
+}
+function scan(dev, freqs) {
+	let events = [C.NL80211_CMD_NEW_SCAN_RESULTS, C.NL80211_CMD_SCAN_ABORTED];
+	nl.waitfor(events, 0);
+	nl.error();
+	// Passive, limited to permitted, non-DFS channels.
+	nl.request(C.NL80211_CMD_TRIGGER_SCAN, 0, {dev, scan_flags:4, scan_frequencies:freqs});
+	if (nl.error()) return null;
+	let done = nl.waitfor(events, 2400);
+	if (done?.cmd != events[0] || done.msg?.dev != dev) return null;
+	let fresh = [];
+	for (let r in dump(C.NL80211_CMD_GET_SCAN, {dev})) {
+		let b = r.bss;
+		if (b?.seen_ms_ago != null && b.seen_ms_ago >= 0 && b.seen_ms_ago < 3000 &&
+		    b.signal_mbm < 0 && b.signal_mbm > -9000 && index(freqs,b.frequency) >= 0)
+			push(fresh, b);
+	}
+	return fresh;
+}
+function abs(v) { return v < 0 ? -v : v; }
+function score(cells, center, width) {
+	let n = 0;
+	for (let b in cells) {
+		let dist = abs(b.frequency-center);
+		if (dist < width/2+10) n += (90 + b.signal_mbm/100) * min(1,(width/2+10-dist)/20);
+	}
+	return n;
+}
+function permitted(phy,center,width,he,avoidDFS) {
+	let bins={};
+	for (let band in phy?.wiphy_bands)
+		for (let f in band?.freqs)
+			if (f) bins[f.freq]=f;
+	for (let k=0;k<width/20;k++) {
+		let f=bins[center-width/2+10+k*20];
+		if (!f || f.disabled || (avoidDFS && f.radar) || (f.no_ir && !f.radar) || (f.radar && f.dfs_state==1) || f.no_20mhz || (he && f.no_he) ||
+		    (width>=80 && f.no_80mhz) || (width==160 && f.no_160mhz) ||
+		    (width>=40 && (k%2 ? f.no_ht40_minus : f.no_ht40_plus))) return false;
+	}
+	return true;
+}
+// Indoor non-DFS subset shared by CN, AU, US and HK (wireless-regdb 2026.09.03).
+// Require every 20 MHz slice in the occupied block to be usable on this PHY.
+function eligible(phy,low,mode) {
+	let m=match(mode||'', /^(HE|VHT|HT)(20|40|80)$/), out=[];
+	if (!m) return out;
+	let width=int(m[2]), he=index(mode,'HE')==0;
+	if (low && width>40) return out;
+	let list=low ? (width==40 ? [1,11] : [1,6,11]) : [36,40,44,48,149,153,157,161];
+	for (let ch in list) {
+		let center=2407+ch*5;
+		if (!low) {
+			let start=ch<149 ? 36 : 149;
+			center=5000+start*5+int((ch-start)*5/width)*width+width/2-10;
+		} else if (width==40) center+=ch==1 ? 10 : -10;
+		if (permitted(phy,center,width,he,true)) push(out,ch);
+	}
+	return out;
+}
+// Read the running AP, not just the requested UCI settings. No SSIDs or keys.
+function verify() {
+	let result={}, live=bus.call('network.wireless','status',{});
+	let devices=aps(), phys=dump(C.NL80211_CMD_GET_WIPHY,{split_wiphy_dump:true});
+	for (let id,r in live) {
+		if (!r.up || r.pending) continue;
+		let configured=cfg.get_all('wireless',id);
+		for (let entry in r.interfaces) {
+			if (entry.config?.mode!='ap') continue;
+			let dev=entry.ifname, status=bus.call('hostapd.'+dev,'get_status',{});
+			let iface=filter(devices, a=>a.ifname==dev)[0];
+			if (!iface || status?.status!='ENABLED' || !status.freq || status.freq!=iface.wiphy_freq ||
+			    !status.beacon_interval || !status.channel) return {};
+			let reg=nl.request(C.NL80211_CMD_GET_REG,0,{wiphy:iface.wiphy})?.reg_alpha2;
+			let width=[0,20,40,80,0,160][iface.channel_width];
+			if (!width || !iface.center_freq1 || (configured.country && configured.country!=reg)) return {};
+			let phy=filter(phys,p=>p?.wiphy==iface.wiphy)[0];
+			if (!permitted(phy,iface.center_freq1,width,index(configured.htmode||'','HE')==0)) return {};
+			result[id]={country:reg,channel:status.channel,width,mode:configured.htmode,
+				power:iface.wiphy_tx_power_level, safe:eligible(phy,iface.wiphy_freq<3000,configured.htmode),
+				can160:!!reg && reg!='00' && iface.wiphy_freq>5000 && permitted(phy,5250,160,true)};
+		}
+	}
+	return result;
+}
+function choose(i, radio, full) {
+	let dev = i.ifname, low = i.wiphy_freq < 3000;
+	let width = [0,20,40,80][i.channel_width];
+	if (!width || !i.center_freq1 || (low && width > 40)) return 'width';
+	let conf = cfg.get_all('wireless', radio);
+	if (conf?.channel != 'auto' || length(conf.chanlist) || length(conf.channel_list) || length(conf.scan_list)) return 'fixed';
+	if (!idle(i)) return 'busy';
+	if (!full && !crowded(dev)) return 'quiet';
+	let allowed = {}, freqs = [];
+	for (let phy in dump(C.NL80211_CMD_GET_WIPHY, {split_wiphy_dump:true})) {
+		if (phy?.wiphy != i.wiphy) continue;
+		for (let band in phy.wiphy_bands)
+			for (let f in band?.freqs) {
+				if (!f || f.disabled || f.no_ir || f.radar || f.no_he || f.no_20mhz || (width==80 && f.no_80mhz)) continue;
+				if (low ? (f.freq<2412 || f.freq>2472) :
+				    !((f.freq>=5180 && f.freq<=5240) || (f.freq>=5745 && f.freq<=5805))) continue;
+				allowed[f.freq] = f;
+				push(freqs,f.freq);
+			}
+	}
+	if (!allowed[i.wiphy_freq]) return 'restricted';
+	let options = [];
+	for (let start in (low ? [2412,2437,2462] : [5180,5745])) {
+		for (let j=0; j<(low ? 1 : 80/width); j++) {
+			let freq = start+j*width, offset = width==20 ? 0 : (low && freq==2462 ? -1 : 1);
+			let center = freq+offset*(width-20)/2;
+			let valid = true;
+			if (length(conf.channels) && (type(conf.channels)!='array' ||
+			    index(conf.channels,sprintf('%d',(freq-(low?2407:5000))/5))<0)) continue;
+			for (let k=0; k<width/20; k++) {
+				let f = allowed[center-width/2+10+k*20];
+				if (!f || (width>20 && (k%2 ? f.no_ht40_minus : f.no_ht40_plus))) valid = false;
+			}
+			if (valid && abs(center-i.center_freq1) >= width)
+				push(options,{freq, center_freq1:center, bandwidth:width, sec_channel_offset:offset, bcn_count:8});
+		}
+	}
+	if (!length(options)) return 'restricted';
+	if (!idle(i)) return 'busy';
+	let cells = scan(dev, freqs);
+	if (!cells) return 'scan';
+	let from = score(cells, i.center_freq1, width), best = from, pick;
+	for (let o in options) {
+		let n = score(cells,o.center_freq1,width);
+		if (n < best) { best = n; pick = o; }
+	}
+	if (!pick || from-best < 18 || best > from*0.6) return 'keep';
+	if (!idle(i)) return 'busy';
+	if (!verify()[radio]?.channel || !idle(i)) return 'busy';
+	// No "force", no saved channel edits and no reload fallback.
+	bus.call('hostapd.'+dev,'switch_chan',pick);
+	for (let j=0; j<6; j++) {
+		sleep(200);
+		for (let a in aps())
+			if (a.ifname == dev && a.wiphy_freq == pick.freq && a.center_freq1 == pick.center_freq1 && a.channel_width == i.channel_width && verify()[radio]?.channel)
+				return sprintf('%d → %d', (i.wiphy_freq-(low?2407:5000))/5, (pick.freq-(low?2407:5000))/5);
+	}
+	// Return to the previous allocation only if the attempted move actually
+	// happened, is still idle, and cannot be verified.
+	for (let a in aps()) {
+		if (a.ifname!=dev || a.wiphy_freq!=pick.freq || !idle(a)) continue;
+		let offset = width==20 ? 0 : (int((i.wiphy_freq-i.center_freq1+width/2-10)/20)%2 ? -1 : 1);
+		bus.call('hostapd.'+dev,'switch_chan',{freq:i.wiphy_freq,center_freq1:i.center_freq1,
+			bandwidth:width,sec_channel_offset:offset,bcn_count:8});
+	}
+	return 'unchanged';
+}
+function optimize() {
+	let report = {at:time(), bands:{}}, status = bus.call('network.wireless','status',{});
+	for (let i in aps()) {
+		for (let id, r in status) {
+			if (!r.up || r.pending || length(r.interfaces)!=1 || r.interfaces[0].ifname!=i.ifname ||
+			    r.interfaces[0].config?.mode!='ap') continue;
+			let band = i.wiphy_freq<3000 ? '2.4' : '5';
+			try { report.bands[band] = choose(i,id,op=='now' || localtime().hour==4); }
+			catch(e) { report.bands[band]='error'; }
+		}
+	}
+	save(last,report);
+}
+function main() {
+	let lock = fs.open(run+'.lock','a',0600);
+	if (!lock || !lock.lock('xn')) return {error:'locked'};
+	if (op=='verify') return verify();
+	if (op=='on' || op=='off') {
+		if (!schedule(op=='on')) return {error:'cron'};
+	}
+	let enabled = index(split(fs.readfile(cron)||'', '\n'),job)>=0;
+	if (op=='check') return {enabled, active:!!active(stations())};
+	if (op=='tick' && !enabled) return {};
+	if (op=='now' || op=='tick') optimize();
+	if (op=='tick') return {};
+	if (op=='game' && !ARGV[1]) return {error:'weight'};
+	if ((op=='game'||op=='reset') && !prioritize(op=='game' ? ARGV[1] : null)) return {error:'weight'};
+	let rows = stations();
+	return {enabled, last:read(last), selected:active(rows)?.mac,
+	        clients:map(filter(rows, r=>r.weight==256), r=>r.mac)};
+}
+try { print(sprintf('%J\n', main())); }
+catch(e) { print('{"error":"driver"}\n'); exit(1); }
