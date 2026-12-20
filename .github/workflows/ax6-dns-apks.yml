@@ -1,0 +1,225 @@
+name: AX6 Tiny Plus DNS packages (2.93-r12)
+on:
+  push:
+    branches: ['test/ax6-dns-r12']
+    paths: ['.github/workflows/ax6-dns-apks.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dns:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: JuliusBairaktaris/openwrt-ppe-nss
+          ref: 7d65a3ed836a0071e2f19a5944682f457e02efe0
+          path: ppe-source
+          persist-credentials: false
+      - name: Install host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ccache clang flex bison g++ gawk gcc-multilib \
+            g++-multilib gettext git libncurses-dev libssl-dev python3 \
+            python3-setuptools python3-pyelftools rsync unzip zlib1g-dev \
+            file wget swig time curl xz-utils zstd subversion libelf-dev \
+            ca-certificates squashfs-tools
+      - name: Select both variants from the pinned base tree
+        working-directory: ppe-source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 7d65a3ed836a0071e2f19a5944682f457e02efe0
+          grep -Fx 'PKG_SOURCE_DATE:=2026-10-28' package/system/ubus/Makefile
+          grep -Fx 'LINUX_VERSION-6.18 = .60' target/linux/generic/kernel-6.18
+          bash ../scripts/prepare-ppe-experiment.sh
+          grep -Fx 'PKG_UPSTREAM_VERSION:=2.93' package/network/services/dnsmasq/Makefile
+          grep -Fx 'PKG_RELEASE:=12' package/network/services/dnsmasq/Makefile
+          cat > .config <<'CONFIG'
+          CONFIG_TARGET_qualcommax=y
+          CONFIG_TARGET_qualcommax_ipq807x=y
+          CONFIG_TARGET_qualcommax_ipq807x_DEVICE_redmi_ax6-stock=y
+          CONFIG_PACKAGE_nftables-json=y
+          CONFIG_PACKAGE_dnsmasq=m
+          # CONFIG_PACKAGE_dnsmasq-dhcpv6 is not set
+          CONFIG_PACKAGE_dnsmasq-full=y
+          CONFIG_PACKAGE_dnsmasq_full_dhcp=y
+          CONFIG_PACKAGE_dnsmasq_full_nftset=y
+          # CONFIG_PACKAGE_dnsmasq_full_dhcpv6 is not set
+          # CONFIG_PACKAGE_dnsmasq_full_ipset is not set
+          # CONFIG_PACKAGE_dnsmasq_full_dnssec is not set
+          # CONFIG_PACKAGE_dnsmasq_full_conntrack is not set
+          # CONFIG_PACKAGE_dnsmasq_full_auth is not set
+          CONFIG
+          make defconfig
+          grep -Fx 'CONFIG_TARGET_ARCH_PACKAGES="aarch64_cortex-a53"' .config
+          for line in MODULES=y USE_APK=y SIGN_EACH_PACKAGE=y PACKAGE_dnsmasq=m \
+            PACKAGE_dnsmasq-full=y PACKAGE_dnsmasq_full_dhcp=y \
+            PACKAGE_dnsmasq_full_nftset=y PACKAGE_nftables-json=y; do
+            grep -Fx "CONFIG_$line" .config
+          done
+          if grep -E '^CONFIG_PACKAGE_dnsmasq_full_(conntrack|ipset|dnssec|dhcpv6|auth)=[my]' .config; then
+            exit 1
+          fi
+      - name: Build toolchain, prerequisites and DNS packages only
+        working-directory: ppe-source
+        run: |
+          set -euo pipefail
+          for target in prepare package/network/services/dnsmasq/compile; do
+            make -j"$(nproc)" "$target" V=s > "$RUNNER_TEMP/build.log" 2>&1 || {
+              tail -n 100 "$RUNNER_TEMP/build.log"
+              make -j1 "$target" V=s
+            }
+            du -sh staging_dir bin || true
+          done
+      - name: Check package signatures, dependencies and size
+        working-directory: ppe-source
+        run: |
+          set -euo pipefail
+          mkdir -p ../dns-kit/keys
+          cp public-key.pem ../dns-kit/keys/
+          cp .config ../dns-kit/build.config
+          git rev-parse HEAD > ../dns-kit/PPE-SOURCE-SHA.txt
+          python3 - <<'AUDIT'
+          #!/usr/bin/env python3
+          """Audit the two locally signed APKs inside the CI job, before upload."""
+          import json
+          import shutil
+          import subprocess
+          from pathlib import Path
+
+          VERSION = '2.93-r12'
+          ARCH = 'aarch64_cortex-a53'
+          KIT = Path('../dns-kit')
+
+
+          def audit(name, info):
+              if (info['name'], info['version'], info['arch']) != (name, VERSION, ARCH):
+                  raise ValueError(f'{name}: wrong package, version or architecture')
+              expected = {'libc', 'libubus20261028'}
+              if name == 'dnsmasq-full':
+                  expected.add('nftables-json')
+              if set(info['depends']) != expected:
+                  raise ValueError(f"{name}: review dependencies {info['depends']}")
+              if not isinstance(info['installed-size'], int) or info['installed-size'] <= 0:
+                  raise ValueError(f'{name}: missing installed size')
+
+
+          def main():
+              apk = 'staging_dir/host/bin/apk'
+              for name in ('dnsmasq', 'dnsmasq-full'):
+                  filename = f'{name}-{VERSION}.apk'
+                  matches = [p for p in Path('bin').rglob(filename) if p.is_file() and not p.is_symlink()]
+                  if len(matches) != 1:
+                      raise ValueError(f'Expected one {filename}, got {matches}')
+                  path = matches[0]
+                  flags = ['--no-network', '--keys-dir', str((KIT / 'keys').resolve())]
+                  subprocess.run([apk, 'verify', *flags, path], check=True)
+                  info = json.loads(subprocess.check_output(
+                      [apk, 'adbdump', *flags, '--format', 'json', path]))['info']
+                  audit(name, info)
+                  (KIT / f'{name}.json').write_text(json.dumps(info, indent=2) + '\n')
+                  shutil.copyfile(path, KIT / filename)
+                  print(filename, 'installed bytes:', info['installed-size'], 'depends:', info['depends'])
+
+
+          if __name__ == '__main__':
+              main()
+          AUDIT
+          cat > ../dns-kit/ax6-dns-preflight.sh <<'PREFLIGHT'
+          #!/bin/sh
+          # Run inside the signed dns-kit on the AX6. Only scratch files in /tmp.
+          set -eu
+          umask 077
+          export LC_ALL=C
+          fail() { echo "STOP: $*" >&2; exit 1; }
+          [ "$#" = 1 ] || fail "usage: sh ax6-dns-preflight.sh TRUSTED_SHA256_OF_SHA256SUMS"
+          [ "$(sha256sum SHA256SUMS | cut -d ' ' -f1)" = "$1" ] && [ "${#1}" = 64 ] || fail "manifest digest"
+          version=2.93-r12
+          [ "$(apk --print-arch)" = aarch64_cortex-a53 ] || fail "unexpected architecture"
+          for dep in "dnsmasq=$version" libc libubus20261028 nftables-json; do
+              apk info --no-network -e "$dep" >/dev/null || fail "missing $dep"
+          done
+          work=$(mktemp -d /tmp/ax6-dns.XXXXXX)
+          trap 'rm -rf "$work"' EXIT
+          trap 'exit 1' INT TERM HUP
+          check_hash() {
+              want=$(awk -v f="$1" '$2 == f {print $1}' SHA256SUMS)
+              [ "${#want}" = 64 ] && [ "$want" = "$(sha256sum "$1" | cut -d ' ' -f1)" ] || fail "checksum $1"
+          }
+          check_hash keys/public-key.pem
+          mkdir "$work/keys"
+          cp keys/public-key.pem "$work/keys/"
+          offline() {
+              op=$1
+              shift
+              apk "$op" --no-network --repositories-file /dev/null --keys-dir "$work/keys" "$@"
+          }
+          total=0
+          for name in dnsmasq dnsmasq-full; do
+              file="$name-$version.apk"
+              check_hash "$file"
+              offline verify "./$file"
+              offline adbdump --format json "./$file" > "$work/info.json"
+              size=$(ucode -F "pkg=$work/info.json" -e '
+                  const i = pkg.info, full = ARGV[0] == "dnsmasq-full";
+                  const deps = "libc libubus20261028" + (full ? " nftables-json" : "");
+                  if (i.name != ARGV[0] || i.version != ARGV[1] ||
+                      i.arch != "aarch64_cortex-a53" || join(" ", sort(i.depends)) != deps ||
+                      type(i["installed-size"]) != "int" || i["installed-size"] <= 0)
+                      exit(1);
+                  print(i["installed-size"]);
+              ' -- "$name" "$version") || fail "metadata or dependencies of $file"
+              echo "$file installed bytes: $size"
+              total=$((total + size))
+          done
+          # Conservative floor for both extracted trees, backup and package state.
+          for dir in /tmp /overlay; do
+              kb=$(df -k "$dir" | awk 'END {print $4}')
+              echo "$dir available KiB: $kb"
+              [ "$kb" -ge "$(((total + 1023) / 1024 + 1024))" ] || fail "low space on $dir"
+          done
+          for name in dnsmasq dnsmasq-full; do
+              mkdir "$work/$name"
+              offline extract --destination "$work/$name" "./$name-$version.apk"
+              bin="$work/$name/usr/sbin/dnsmasq"
+              features=$("$bin" --version)
+              for flag in DHCP UBus; do
+                  case "$features" in *" $flag "*) ;; *) fail "$name lacks $flag";; esac
+              done
+              for cfg in /var/etc/dnsmasq.conf.*; do
+                  [ -f "$cfg" ] || fail "missing runtime configuration"
+                  "$bin" --test -C "$cfg" || fail "$name rejects $cfg"
+              done
+          done
+          "$work/dnsmasq-full/usr/sbin/dnsmasq" --test -C /dev/null \
+              '--nftset=/probe.invalid/4#inet#fw4#homeproxy_gfw_list_v4' || fail "nftset unavailable"
+          check_hash Packages.adb
+          grep -qx dnsmasq /etc/apk/world || fail "base dnsmasq missing or pinned in world"
+          printf '%s\n' "$PWD/Packages.adb" > "$work/repos"
+          apk add --simulate --no-network --repositories-file "$work/repos" --keys-dir "$work/keys" \
+              "dnsmasq-full=$version" > "$work/plan" || fail "package solver"
+          cat "$work/plan"
+          grep -Fqx "(1/2) Purging dnsmasq ($version)" "$work/plan" &&
+              grep -Fqx "(2/2) Installing dnsmasq-full ($version)" "$work/plan" ||
+              fail "unexpected package transaction"
+          echo "Preflight only. Review the simulated transaction and offline recovery before installation."
+          PREFLIGHT
+          cd ../dns-kit
+          ../ppe-source/staging_dir/host/bin/apk mkndx --keys-dir "$PWD/keys" \
+            --sign-key ../ppe-source/private-key.pem -o Packages.adb *.apk
+          sha256sum Packages.adb ax6-dns-preflight.sh *.apk keys/public-key.pem *.json build.config PPE-SOURCE-SHA.txt > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          sha256sum SHA256SUMS | tee -a "$GITHUB_STEP_SUMMARY"
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ax6-dns-2.93-r12-${{ github.run_id }}
+          path: dns-kit/
+          if-no-files-found: error
