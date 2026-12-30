@@ -1,0 +1,98 @@
+/* AX6 · 03 晨光. Touch-friendly native controls, no added actions. */
+@supports (color:light-dark(black,white)){
+body.logged-in{
+  --ax-line:light-dark(#eae7e1,#403f3d);
+  --ax-heat:light-dark(#bc480d,#ffa26b);
+  --ax-tint:light-dark(#fff0e5,#54341e);
+  --surface-color:light-dark(#fff,#252525);
+  --surface-raised:var(--surface-color);
+  --main-bg:transparent;
+  --header-bg:transparent;
+  --row-color:var(--surface-color);
+  --row-alt:var(--surface-color);
+  --text-strong:light-dark(#202122,#fffaf4);
+  --text-color:light-dark(#67665f,#c6c3bd);
+  --section-shadow:0 3px 15px #33240506;
+  --table-border:1px solid var(--ax-line);
+  --progress-bg:light-dark(#f2efeb,#44413e);
+  --progress-fill:#ed732c;
+  --tab-color:var(--ax-heat);
+  --link-color:var(--ax-heat);
+  --radius-card:22px;
+  --radius-control:11px;
+  --iface-bg:light-dark(#faf9f6,#2f2e2d);
+  --iface-body-bg:transparent;
+  --iface-head-bg:transparent;
+  --iface-head-text:var(--text-strong);
+  --font-family-sans-serif:system-ui,"PingFang SC",sans-serif;
+  background:light-dark(#f6f5f2,#181818);
+  font-family:var(--font-family-sans-serif);
+  color:var(--text-color);
+}
+:where(body.logged-in) #mainmenu{
+  --menu-color:var(--text-color);
+  --sidebar-brand-color:var(--text-strong);
+  --primary:var(--text-strong);
+  --accent-text:var(--surface-color);
+  box-shadow:1px 0 var(--ax-line);
+}
+:where(body.logged-in) #mainmenu .sidenav-header .brand{font:750 1.46rem system-ui,sans-serif;letter-spacing:-1px;margin:0;text-align:start;padding-inline-start:1.1rem}
+:where(body.logged-in) #mainmenu .sidenav-header .brand::before{content:"";display:inline-block;width:1.3rem;height:1.3rem;vertical-align:-.12rem;margin-inline-end:.6rem;background:repeating-linear-gradient(120deg,#f4782f 0 5px,transparent 5px 7px);border-radius:50%}
+:where(body.logged-in) #mainmenu .nav>li>a:first-child{margin:.35rem 1rem;padding-block:.86rem;border-radius:14px;padding-inline-start:2.8rem;font-weight:600;font-size:.96rem}
+:where(body.logged-in) #mainmenu .nav>li>a:first-child .menu-icon{color:inherit;left:1rem}
+:where(body.logged-in) #mainmenu .nav li.slide .slide-menu{margin:0 1rem;padding:0}
+:where(body.logged-in) #mainmenu .nav li.slide .slide-menu li a{padding:.71rem 0 .71rem 2.8rem;border-radius:12px;font-size:.92rem}
+:where(body.logged-in) #mainmenu .nav li.slide .slide-menu li.active a{background:var(--ax-tint);color:var(--ax-heat);font-weight:650}
+:where(body.logged-in) #mainmenu .nav li.slide .slide-menu li::after{height:0}
+:where(body.logged-in) #mainmenu .nav li.slide .slide-menu li a:hover{color:var(--ax-heat)}
+.logged-in header .fill .flex1 :is(.showSide,.brand){color:var(--text-strong);font-family:inherit}
+.logged-in header .fill .status span[data-style=active]{background:var(--surface-color);color:var(--text-strong);box-shadow:none;border-radius:30px;font-size:.8rem}
+.logged-in header .fill .status span[data-style=active]::before{content:"";display:inline-block;background:#2eb879;height:7px;width:7px;border-radius:100%;margin-inline-end:6px;vertical-align:2px}
+.logged-in #view .cbi-title h3{margin:0;border:none;border-radius:var(--radius-card) var(--radius-card) 0 0;font-size:1.17rem;letter-spacing:-.02em;padding:.85rem 1.4rem;color:var(--text-strong)}
+.logged-in #view .cbi-title .label[data-style]{background:var(--row-color)!important;color:var(--text-color)!important;border:1px solid var(--ax-line);border-radius:2rem}
+.logged-in #view .cbi-progressbar::after{text-align:start;font-weight:550;font-size:.83rem}
+.logged-in #view .cbi-section:nth-child(3) .cbi-progressbar>div{background:#639c82}
+.logged-in #view .cbi-map h2{font-size:1.42rem;background:transparent;box-shadow:none;padding-inline:.4rem;color:var(--text-strong)}
+.logged-in #view .cbi-map .cbi-tabmenu{flex-wrap:wrap;padding:1rem;gap:.4rem;margin-bottom:.8rem;border-bottom:1px solid var(--ax-line)}
+.logged-in #view .cbi-map .cbi-tabmenu>li{background:transparent;border:0;border-radius:30px;line-height:1.65}
+.logged-in #view .cbi-map .cbi-tabmenu>li.cbi-tab{background:var(--ax-tint)}
+.logged-in #view .cbi-map .cbi-tabmenu>li.cbi-tab a{color:var(--ax-heat);font-weight:650}
+.logged-in #view .cbi-map .cbi-value:focus-within{background:var(--ax-tint)}
+.logged-in #view .cbi-section-node>.cbi-value:last-child{margin-bottom:1rem}
+.logged-in #view .cbi-page-actions .btn{border-radius:25px;min-height:44px;padding-inline:1.35rem}
+.logged-in #view .cbi-page-actions .cbi-button-apply:not(:disabled){--accent-text:var(--surface-color);background:var(--text-strong);color:var(--surface-color);border-color:var(--text-strong)}
+.logged-in #view .cbi-page-actions .cbi-button-save:not(:disabled){--accent-text:var(--ax-heat);background:var(--ax-tint);color:var(--ax-heat);border-color:transparent}
+body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in .tr .td{padding-block:.85rem;font-size:.9rem}
+body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in .tr .td:last-child{color:var(--text-strong);font-weight:550;overflow-wrap:anywhere}
+body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in .tr .td[width="33%"]+.td:last-child{text-align:end;padding-inline-end:1.45rem}
+body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .argon-port-grid .ifacebox{border-radius:14px;padding:.4rem;border:1px solid var(--ax-line)}
+@media(min-width:1150px){
+  .logged-in{--page-gutter:2.2rem}
+  .logged-in #mainmenu{--sidebar-width:15.5rem}
+  body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) :is(#view,#view>div:first-child):has(>.cbi-section.fade-in){
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.35rem!important;
+  }
+  body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in.cbi-section{grid-column:1/-1;margin:0;min-width:0}
+  body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in.cbi-section:is(:nth-child(2),:nth-child(3)):has(.cbi-progressbar){grid-column:auto}
+  body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in.cbi-section:first-child>.cbi-title+div>table:has(.tr:nth-child(8)):not(:has(.th,.cbi-progressbar)){
+    display:block;padding:0 1.45rem 1rem;
+    &>tbody,&:has(>.tr){display:grid;grid-template-columns:1fr 1fr;column-gap:3rem}
+    & .tr{display:grid;grid-template-columns:28% 1fr;min-width:0;align-items:center;border-block-start:1px solid var(--ax-line)}
+    & .tr .td{display:block;width:auto;min-width:0;border:none;padding:.83rem 0}
+    & .tr .td:last-child{text-align:end;padding-inline-end:0}
+  }
+}
+@media(max-width:1149px){
+  .logged-in #view .cbi-section.fade-in+.cbi-section.fade-in{margin-top:15px}
+}
+@media(max-width:768px){
+  .logged-in #view .cbi-map .cbi-tabmenu{padding:.75rem;gap:.3rem}
+  .logged-in #view .cbi-map .cbi-tabmenu li a{padding:.75rem .6rem}
+  .logged-in #view .cbi-page-actions .btn{padding-inline:.9rem}
+  .logged-in #view .cbi-value-field>select.cbi-input-select,.logged-in #view .cbi-value-field>input.cbi-input-text{min-height:46px;max-width:100%;font-size:1rem}
+  body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in .tr:has(>.td[width="33%"]+.td:last-child){
+    display:grid;grid-template-columns:minmax(0,30%) minmax(0,70%);
+    & .td,& .td:last-child{width:auto;min-width:0;padding:.96rem .95rem;font-size:.86rem}
+  }
+}
+}
