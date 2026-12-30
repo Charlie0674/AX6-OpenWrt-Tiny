@@ -82,6 +82,11 @@ if src.count(old) != 1:
 sb.write_text(src.replace(old, new))
 PY
 
+# Optional build-time styling only. Keep the imported Argon package untouched by default.
+if [[ "${AX6_ARGON_STYLE:-original}" != original ]]; then
+  python3 ../scripts/argon/apply.py package/ax6-luci/luci-theme-argon "$AX6_ARGON_STYLE"
+fi
+
 printf 'Source and feed provenance:\n'
 git rev-parse HEAD
 for feed in feeds/luci feeds/packages feeds/nss; do
