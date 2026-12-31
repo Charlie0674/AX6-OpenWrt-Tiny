@@ -1,0 +1,23 @@
+/* 晨光 · warm paper, orange tabs and rounded controls. */
+html:root {
+  --paper:#f6f5f2; --card:#fff; --soft:#faf8f5; --line:#eae7e1;
+  --ink:#202122; --body:#56554f; --sub:#67665f; --blue:#ac3e09;
+  --chip:#fff0e5; --mint:#39755d; --bar:#f2efeb; --accent:#262421;
+  --shadow:0 3px 15px #33240509;
+  --ax-panel:22px; --ax-control:24px; --ax-focus:var(--blue);
+  --ax-down:#b4480d; --ax-up:#35705c; --ax-cpu:#93610e;
+  --ax-meter:linear-gradient(90deg,#d85c15,#ff9e54);
+}
+html:root[data-darkmode=true] {
+  --paper:#181818; --card:#252525; --soft:#302e2b; --line:#45413d;
+  --ink:#fffaf4; --body:#d6d2cb; --sub:#bcb9b2; --blue:#ffad79;
+  --chip:#54341e; --mint:#98d6b7; --bar:#44413e; --accent:#9b400f;
+  --ax-down:#ffa26b; --ax-up:#95dab9; --ax-cpu:#efc17b;
+}
+html:root #tide { --chosen:var(--ink) }
+html #tide .kpis .bubble, html #tide .bubble { border-radius:50% }
+html #tide .kpis .card { background-image:linear-gradient(150deg,var(--card) 50%,var(--soft)) }
+html #view .cbi-map .cbi-value:focus-within { background-color:var(--soft) }
+html #maincontent .cbi-page-actions .cbi-button-apply:not(:disabled) {
+  --bg:var(--ink); --fg:var(--card);
+}

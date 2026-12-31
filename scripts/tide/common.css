@@ -1,0 +1,36 @@
+/* Keep Tide's navigation, menu geometry, indicators and all action states. */
+html:root #tide {
+  --chosen:var(--blue);
+  --on:var(--card);
+  --fire:var(--ax-down);
+  --sky:var(--ax-up);
+  --plum:var(--ax-cpu);
+  --leaf:var(--mint);
+}
+html #tide .card, html #tide-quick, html #tide-lan, html #tide-review,
+html #view .cbi-section.fade-in, html #view>.cbi-section, html #view .cbi-map>.cbi-section {
+  border-radius:var(--ax-panel);
+}
+html #tide .segments, html #tide .segments button, html #tide-mode:not([hidden]),
+html #topmenu .dropdown-menu a, html #view .cbi-page-actions .cbi-button,
+html #tide-quick .q-presets button, html #tide-lan .lan-footer button {
+  border-radius:var(--ax-control);
+}
+html #maincontent :is(.cbi-tabmenu,.tabs)>li:is(.active,.cbi-tab)>a {
+  background-color:var(--chip);
+  border-radius:var(--ax-control);
+  box-shadow:none;
+}
+html #view .cbi-section.fade-in .cbi-progressbar>div {
+  background:var(--ax-meter);
+}
+html #view .cbi-section.fade-in:nth-child(3) .cbi-progressbar>div {
+  background:var(--mint);
+}
+html #topmenu a:focus-visible, html .tide a:focus-visible { outline-color:var(--ax-focus) }
+html body[data-page^="admin-status"] #topmenu>li:has(a[href*="/admin/status/"])>a,
+html body[data-page^="admin-network"] #topmenu>li:has(a[href*="/admin/network/"])>a,
+html body[data-page^="admin-services"] #topmenu>li:has(a[href*="/admin/services/"])>a,
+html body[data-page^="admin-system"] #topmenu>li:has(a[href*="/admin/system/"])>a {
+  box-shadow:inset 0 -3px var(--ax-focus);
+}
