@@ -1,0 +1,23 @@
+/* 星夜 · violet horizon, compact corners and indigo instruments. */
+html:root {
+  --paper:#f1f3fa; --card:#fff; --soft:#f5f6fc; --line:#dddff0;
+  --ink:#151b35; --body:#424c6d; --sub:#5b6381; --blue:#5146bc;
+  --chip:#ebebfa; --mint:#08786a; --bar:#e6e7fa; --accent:#594aca;
+  --shadow:0 4px 14px #20206409,0 1px 2px #20206406;
+  --ax-panel:12px; --ax-control:7px; --ax-focus:var(--blue);
+  --ax-down:#6542bf; --ax-up:#096d97; --ax-cpu:#b35281;
+  --ax-meter:linear-gradient(90deg,#6f66f6,#9985ff); --ax-glow:#e0e3ff;
+}
+html:root[data-darkmode=true] {
+  --paper:#0e1320; --card:#171e30; --soft:#1d253a; --line:#303952;
+  --ink:#ecf2ff; --body:#c2cae0; --sub:#a0abc3; --blue:#b4aeff;
+  --chip:#2a3050; --mint:#4ddbc1; --bar:#292f4a;
+  --ax-down:#b4aeff; --ax-up:#6ed9f3; --ax-cpu:#f7a9d0; --ax-glow:#222653;
+}
+html body { background-image:radial-gradient(ellipse 85% 480px at 50% 0,var(--ax-glow),transparent) }
+html:root[data-darkmode=true] header.tide { background:#101624 }
+html #tide .kpis .card { background-image:linear-gradient(130deg,var(--soft),var(--card) 65%) }
+html #tide .kpis .bubble { border-radius:7px; box-shadow:inset 0 0 0 1px var(--line) }
+html #tide .segments button[aria-pressed=true] {
+  background:linear-gradient(110deg,#5146bc,#7055cd); color:#fff;
+}
