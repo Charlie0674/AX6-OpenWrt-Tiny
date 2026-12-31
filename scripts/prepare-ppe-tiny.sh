@@ -87,6 +87,11 @@ if [[ "${AX6_ARGON_STYLE:-original}" != original ]]; then
   python3 ../scripts/argon/apply.py package/ax6-luci/luci-theme-argon "$AX6_ARGON_STYLE"
 fi
 
+# Tide is optional. Only style the copy staged by the Tide package integration.
+if [[ "${AX6_TIDE_STYLE:-original}" != original ]]; then
+  python3 ../scripts/tide/apply.py package/ax6-luci/luci-theme-tide "$AX6_TIDE_STYLE"
+fi
+
 printf 'Source and feed provenance:\n'
 git rev-parse HEAD
 for feed in feeds/luci feeds/packages feeds/nss; do
