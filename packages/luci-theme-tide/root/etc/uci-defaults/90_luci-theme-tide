@@ -1,0 +1,6 @@
+#!/bin/sh
+# Register an option only. The choice of active theme stays with the user.
+if [ "$(uci -q get luci.themes.Tide)" != /luci-static/tide ]; then
+    uci set luci.themes.Tide=/luci-static/tide && uci commit luci || exit 1
+fi
+exit 0

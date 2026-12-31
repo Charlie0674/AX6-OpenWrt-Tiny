@@ -1,0 +1,889 @@
+:root{
+ --card:#fff;--mint:#0c998d;--bar:#e8eff6;
+ --gutter:max(3.8vw,calc((100% - 1320px)/2));
+ --paper:#f4f6f9;--ink:#192330;--body:#465260;--sub:#677586;--line:#e4e8ef;
+ --soft:#f5f7fa;--blue:#167792;--chip:#e9f5f8;
+ --shadow:0 2px 4px #1d345208,0 4px 18px #1d345203;
+}
+:root[data-darkmode=true]{
+ --mint:#43d9bf;--bar:#284355;--paper:#10151d;--card:#19202a;--ink:#f2f4f8;--body:#c7cfdb;--sub:#a4b0bf;--line:#2d3845;
+ --soft:#222b38;--blue:#76c4d7;--chip:#203947;
+}
+body{
+ padding:0; margin:0; background:var(--paper); color:var(--body);
+ font:14px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ font-variant-numeric:tabular-nums;
+}
+header.tide{
+ background:var(--card); color:var(--ink); padding:0 var(--gutter); margin:0;
+ align-items:center; flex-wrap:wrap; gap:0 3vw; box-shadow:none;
+ border-bottom:1px solid var(--line); min-height:64px;
+}
+header.tide a{text-shadow:none}
+header.tide .brand{
+ display:flex; align-items:center; gap:10px; font-size:22px; font-weight:700;
+ padding:12px 0; margin:0; letter-spacing:-1px;color:var(--ink); overflow-wrap:anywhere; max-width:100%;
+}
+header.tide .brand::before{
+ content:""; background:url(wave.svg) center/contain no-repeat;
+ width:33px; height:33px; flex:none;
+}
+header.tide .brand:hover{background:none;color:var(--ink)}
+#topmenu{margin:0; display:flex; flex-wrap:wrap; gap:2px}
+#topmenu>li>a{
+ color:var(--sub); padding:23px 18px; line-height:22px; font-size:14px;
+ font-weight:550; border-radius:0; transition:background .16s;
+}
+#topmenu>li:is(:focus-within,:hover)>a{background:var(--soft);color:var(--ink)}
+#topmenu a.menu::after{
+ content:""; box-sizing:border-box; width:6px; height:6px; border:solid currentColor;
+ border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin:7px 0 0 9px; opacity:.85;
+}
+#topmenu .dropdown-menu{
+ top:100%; min-width:172px; max-height:65vh; overflow:auto; padding:7px; border-radius:12px;
+ background:var(--card); border:1px solid var(--line); box-shadow:0 12px 38px #091d3530;
+}
+#topmenu .dropdown:focus-within>.dropdown-menu{left:0}
+#topmenu .dropdown-menu a{text-shadow:none;color:var(--ink);padding:11px 14px;border-radius:7px;font-size:14px;white-space:normal}
+#topmenu .dropdown-menu a:is(:hover,:focus-visible){color:var(--blue);background:var(--chip);box-shadow:none}
+#topmenu a:focus-visible,.tide a:focus-visible{outline:2px solid #39cabb;outline-offset:-3px}
+body[data-page^="admin-status"] #topmenu>li:has(a[href*="/admin/status/"])>a,
+body[data-page^="admin-network"] #topmenu>li:has(a[href*="/admin/network/"])>a,
+body[data-page^="admin-services"] #topmenu>li:has(a[href*="/admin/services/"])>a,
+body[data-page^="admin-system"] #topmenu>li:has(a[href*="/admin/system/"])>a{
+ color:var(--ink); box-shadow:inset 0 -3px #eb8536;
+}
+#indicators{margin-right:0}
+#indicators [data-indicator=poll-status][data-style=active]{background:#1dab7915;color:#16845d}
+#indicators [data-indicator=poll-status][data-style=active]::before{background:currentColor}
+[data-darkmode=true] #indicators [data-indicator=poll-status][data-style=active]{color:#67dbad}
+#maincontent.container,body>footer{margin-inline:var(--gutter);width:auto;max-width:none}
+#maincontent.container{margin-block:23px 30px;min-width:0}
+#view{min-width:0}
+#tide-native{margin:0 0 18px}
+#tide-native h2{font-size:22px;margin:12px 0;color:var(--ink)}
+#tide-native:has(~ #view .cbi-section.fade-in) [role=status],
+#tide-native:has(~ #view>.spinning) [role=status] span{display:none}
+#tide~#view .cbi-section{scroll-margin-top:96px}
+#view .cbi-section div:has(> #wifi_assoclist_table, > table.leases, > table.leases6){
+ min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain
+}
+#view h2{font-size:25px;margin:0 0 22px;line-height:1.4;color:var(--ink)}
+#view .cbi-title h3,#view .cbi-section>h3{font-size:18px;font-weight:650;color:var(--ink);margin:0;line-height:1.5}
+#view .cbi-title h3{align-items:center;gap:10px;padding:17px 22px}
+#view .cbi-title h3>.label[data-indicator=poll-status]{
+ margin-inline-start:auto; cursor:pointer; color:var(--sub); background:var(--soft);
+ font-size:12px; font-weight:500; border:1px solid var(--line); border-radius:8px; padding:5px 10px; min-width:3.4em; text-shadow:none;
+}
+#view .cbi-title h3>.label[data-indicator=poll-status]:hover{color:var(--blue);background:var(--chip)}
+#view .cbi-section.fade-in,.cbi-map>.cbi-section,#view>.cbi-section,.cbi-map>fieldset.cbi-section{
+ border:1px solid var(--line); border-radius:17px; background:var(--card); box-shadow:var(--shadow);
+ margin:0 0 18px; min-width:0;
+}
+#view .cbi-map>.cbi-section{padding:22px}
+#view .cbi-map .cbi-section-node{min-width:0}
+#view .cbi-map .cbi-section>h3{margin-bottom:14px}
+#view .cbi-map .cbi-value{padding-block:10px;margin-bottom:3px;border-color:var(--line)}
+#view .cbi-map .cbi-value-title{font-weight:550;color:var(--ink);font-size:14px}
+#view .cbi-map .cbi-value:focus-within>.cbi-value-title{color:var(--blue)}
+#view .cbi-value-field>:is(input,select,textarea):focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+#maincontent :is(.cbi-tabmenu,.tabs){background:none;gap:4px;margin:0 0 18px;padding:0;border-bottom:1px solid var(--line)}
+#maincontent :is(.cbi-tabmenu,.tabs)>li{background:none;height:auto;border:none;margin:0}
+#maincontent :is(.cbi-tabmenu,.tabs)>li>a{
+ font-size:14px;line-height:24px;padding:10px 15px;color:var(--sub);
+ background:none;border:none;box-shadow:none;white-space:normal;
+}
+#maincontent :is(.cbi-tabmenu,.tabs)>li:is(.active,.cbi-tab)>a{color:var(--blue);box-shadow:inset 0 -3px var(--blue);font-weight:600}
+#view .cbi-section.fade-in .table{margin:0;font-size:14px}
+#view .cbi-section.fade-in .tr .td{border-color:var(--line);padding:13px 20px;line-height:1.45}
+#view .cbi-section.fade-in .tr .td[width="33%"]{color:var(--sub)}
+#view .cbi-section.fade-in .tr .td[width="33%"]+.td{color:var(--ink);overflow-wrap:anywhere;font-weight:550}
+#view .cbi-section.fade-in .tr:hover .td{background-color:var(--soft)}
+#view .cbi-section.fade-in .cbi-progressbar{height:8px; min-width:0; margin:25px 0 5px; border:none; border-radius:10px;background:var(--bar)}
+#view .cbi-section.fade-in .cbi-progressbar::before{font-size:13px;line-height:20px;top:-26px;color:var(--body);max-width:100%}
+#view .cbi-section.fade-in .cbi-progressbar>div{background:linear-gradient(100deg,#0876ce,#3ca9ef);border-radius:inherit}
+#view .cbi-section.fade-in:nth-child(3) .cbi-progressbar>div{background:linear-gradient(90deg,#098e89,#34cab2)}
+body>footer{color:var(--sub);font-size:12px;border-color:var(--line);padding:15px 0}
+@media(max-width:960px){
+ header.tide{gap:0 10px}
+ #topmenu>li>a{padding-inline:12px}
+}
+@media(max-width:854px){
+ :root{--gutter:4vw}
+ header.tide{position:relative;gap:0;min-height:0}
+ header.tide .brand{display:flex!important;font-size:19px}
+ header.tide #indicators{margin-left:auto}
+ header.tide #topmenu{width:100%;order:3;justify-content:space-between;float:none}
+ header.tide #topmenu>li>a{padding:10px 7px 13px;line-height:22px;font-size:14px}
+ #topmenu a.menu::after{margin-left:6px}
+ #topmenu .dropdown-menu{min-width:132px}
+ #topmenu .dropdown:nth-child(n+3):is(:hover,:focus-within)>.dropdown-menu{left:auto;right:0}
+ #view .cbi-title h3{padding:14px 16px}
+ #view .cbi-section.fade-in .tr .td{padding:12px 14px;font-size:13px}
+ #view .cbi-section.fade-in .tr .td[width="33%"]{flex:0 0 30%;min-width:0}
+ #view .cbi-section.fade-in .tr .td[width="33%"]+.td{flex:1 1 65%;min-width:0}
+ #view .cbi-map>.cbi-section{padding:15px}
+ #maincontent :is(.cbi-tabmenu,.tabs)>li>a{padding:9px 10px}
+ #view .cbi-value-field>:is(input.cbi-input-text,select.cbi-input-select){min-height:44px;font-size:16px}
+}
+@media(max-width:425px){
+ header.tide #topmenu>li>a{padding-inline:4px;font-size:13px}
+}
+@media(max-width:600px){
+ #view .cbi-section.fade-in .tr{margin:0;padding:0;border-color:var(--line)}
+ #view .cbi-title h3 .label[data-indicator=poll-status]{min-height:34px;box-sizing:border-box}
+}
+[data-darkmode=true] header.tide .brand::before{background-image:url(logo.svg)}
+/* Keep the appearance button independent of LuCI's polling and UCI indicators. */
+header.tide .tide-tools{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0;padding-block:12px}
+header.tide .tide-tools #indicators{display:flex;flex:0 1 auto;flex-flow:row wrap;justify-content:flex-end;align-items:center;gap:inherit;margin:0}
+header.tide #indicators [data-indicator]{margin:0}
+header.tide #indicators [data-indicator=uci-changes]{color:#94420d;border:1px solid #e48e3233;background:#fff0db;overflow:visible}
+[data-darkmode=true] header.tide #indicators [data-indicator=uci-changes]{color:#ffca88;background:#523315}
+#tide-mode:not([hidden]){
+ display:inline-grid;place-items:center;flex:none;box-sizing:border-box;width:40px;height:40px;
+ margin:0;padding:0;color:var(--ink);background:var(--soft);border:1px solid var(--line);
+ border-radius:12px;box-shadow:none;cursor:pointer
+}
+#tide-mode:hover{color:var(--blue);background:var(--chip)}
+#tide-mode:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#tide-mode .moon,[data-darkmode=true] #tide-mode .sun{display:none}
+#tide-mode .sun{color:#ad5d0b}
+[data-darkmode=true] #tide-mode .moon{display:inline;color:#b7cffc}
+@media(max-width:854px){
+ header.tide .tide-tools{padding-right:4px}
+}
+@media(max-width:480px){
+ header.tide .tide-tools{max-width:max(152px,calc(100% - 140px))}
+}
+
+#tide .pair .lan-link{margin-left:8px;padding:3px 7px;font-size:12px;color:var(--blue);background:var(--chip)}
+/* Make counts legible without changing LuCI's original text or hit area. */
+header.tide #indicators [data-indicator=uci-changes]::before{
+ content:"";position:absolute;inset:0;margin:auto;width:22px;height:22px;background:currentColor;
+ mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 12h7M8 16h4'/%3E%3Crect x='8' y='2' width='8' height='5' rx='1.5'/%3E%3C/svg%3E")
+}
+header.tide #indicators [data-indicator=uci-changes]::after{
+ content:attr(data-count);position:absolute;right:-10px;top:-10px;box-sizing:border-box;
+ display:grid;place-items:center;min-width:18px;height:18px;padding:0 3px;
+ border-radius:10px;background:#d91c37;color:#fff;box-shadow:0 0 0 2px var(--card);
+ font:750 12px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:none
+}
+header.tide #indicators [data-count="99+"]::after{right:-12px;font-size:10px}
+header.tide #indicators :is([data-indicator=poll-status],[data-indicator=uci-changes]){
+ position:relative;
+ display:inline-grid;place-items:center;flex:none;box-sizing:border-box;font-size:0;padding:0;width:40px;height:40px;
+ border-radius:12px;line-height:1;cursor:pointer
+}
+header.tide #indicators [data-indicator=poll-status]{border:1px solid #18a67030}
+@keyframes tide-poll{0%,75%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){
+ header.tide #indicators [data-indicator=poll-status][data-style=active]::before{animation:tide-poll 6s linear infinite}
+}
+#tide-poll-note{position:fixed;top:74px;right:var(--gutter);padding:8px 14px;z-index:1050;border-radius:10px;box-shadow:var(--shadow);font-size:13px;background:var(--ink);color:var(--card);pointer-events:none}
+@media(max-width:854px){#tide-poll-note{top:110px}}
+header.tide #indicators [data-indicator=poll-status][data-style=inactive]{background:var(--soft);color:var(--sub);border-color:var(--line)}
+header.tide #indicators [data-indicator=poll-status]::before{
+ /* The native indicator text takes a grid row even at font-size:0. */
+ content:"";position:absolute;inset:0;width:21px;height:21px;margin:auto;border-radius:0;background:currentColor;
+ mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M20 15a8.5 8.5 0 0 1-14 3l-3-4'/%3E%3C/svg%3E")
+}
+header.tide #indicators [data-indicator=poll-status][data-style=inactive]::before{
+ mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='4' width='5' height='16' rx='1.5'/%3E%3Crect x='14' y='4' width='5' height='16' rx='1.5'/%3E%3C/svg%3E")
+}
+header.tide #indicators [role=button]:is(:hover,:focus-visible){outline:2px solid currentColor;outline-offset:1px}
+#tide-review{box-sizing:border-box;margin:auto;width:min(500px,92vw);max-height:90dvh;padding:22px;border:1px solid var(--line);background:var(--card);box-shadow:0 15px 60px #12233630;color:var(--ink);border-radius:20px}
+#tide-review::backdrop{background:#0b172561}
+#tide-review :is(.tr-heading,section>div,.tr-actions){display:flex;align-items:center;justify-content:space-between;gap:12px}
+#tide-review h3{font-size:19px;margin:0;color:inherit}
+#tide-review section{max-height:46dvh;overflow:auto;overflow-wrap:anywhere;margin-top:14px}
+#tide-review section>div{padding:12px 3px;border-bottom:1px solid var(--line)}
+#tide-review section>div>*{min-width:0}
+#tide-review h4{padding:7px 10px;margin:8px 0 0;font-size:13px;color:var(--blue);background:var(--chip);border-radius:8px}
+#tide-review small{display:block;font-size:12px;color:var(--sub);margin-top:4px}
+#tide-review b{font-size:16px;max-width:50%;text-align:right}
+#tide-review p{margin:15px 0 0;color:var(--body);font-size:13px}
+#tide-review .tr-actions{margin-top:20px}
+#tide-review section button{font-size:12px;color:var(--sub);margin-top:12px;padding:7px}
+#tide-review button,#tide-lan button{font:inherit;line-height:1.45;font-weight:550;border:0;border-radius:10px;padding:11px 16px;color:var(--ink);background:var(--soft);box-shadow:none;cursor:pointer;margin:0}
+#tide-review button:hover,#tide-lan button:hover{filter:brightness(.94)}
+#tide-review button:disabled,#tide-lan button:disabled{opacity:.5;cursor:default}
+#tide-review .tr-heading button{width:32px;padding:0;font-size:21px;height:32px;color:var(--sub)}
+#tide-review .tr-revert{color:#bd4333;background:#fb5e4115}
+[data-darkmode=true] #tide-review .tr-revert{color:#ff998b}
+#tide-review .tr-apply,#tide-lan button[type=submit]{background:var(--blue);color:var(--card)}
+@media(max-width:400px){#tide-review{padding:16px}header.tide .brand{max-width:32vw}}
+
+@media(max-width:1180px){:root{--gutter:2.5vw}}
+@media(max-width:700px){:root{--gutter:3.5vw}#maincontent.container{margin-top:17px}}
+#tide-reconnect{position:fixed;z-index:2147483646;inset:auto 5% 6%;margin:auto;max-width:440px;text-align:center;padding:16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+#tide-reconnect a{color:var(--blue);display:block;font-weight:600;padding-top:6px}
+.tide-look{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:14px}
+.tide-look strong{margin-right:auto;color:var(--ink)}
+.tide-look a{padding:8px 13px;border-radius:10px;background:var(--chip);color:var(--blue)}
+#cbi-argon .argon-login-preview{display:none}
+#cbi-argon .argon-color-swatch{width:40px;margin-left:8px;vertical-align:middle}
+#cbi-filelist{scroll-margin-top:180px}
+.argon-branding-cards,.argon-branding-row,.argon-branding-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.argon-branding-cards{margin:14px 0;gap:24px}
+.argon-branding-row img{object-fit:contain}
+
+/* Keep LuCI's layout, validation and interaction states. Skin native widgets here. */
+html:root{
+ --background-color-high:var(--card);--background-color-medium:var(--soft);--background-color-low:var(--paper);
+ --text-color-highest:var(--ink);--text-color-high:var(--body);--text-color-medium:var(--sub);
+ --border-color-medium:var(--line);--border-color-low:var(--line);--primary-color-high:var(--blue);
+ --danger:#b63c35;--good:#13755a;--warn:#955008;--accent:#116bb0
+}
+html[data-darkmode=true]{color-scheme:dark;--danger:#ff9d93;--good:#65deaf;--warn:#ffc078;--accent:#195f99}
+#topmenu .dropdown-menu li.active>a,#topmenu .dropdown-menu a[aria-current=page]{color:var(--blue);background:var(--chip)}
+.tide-terminal{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+#view #service_status em{font-style:normal}
+#view #service_status span[style*="green"]{color:var(--good)!important}
+#view #service_status span[style*="red"]{color:var(--danger)!important}
+#view .tide-terminal+iframe{border-radius:12px!important}
+body>footer{flex-wrap:wrap;gap:8px;overflow-wrap:anywhere}
+body>footer a,#view a:not(.btn,.cbi-button),#tide-native a{color:var(--blue)}
+:is(#view,#modal_overlay) :is(h2,h3,h4,.cbi-section-descr,.cbi-value-description,.cbi-value-title,.cbi-value-field,.td,.th,pre){
+ min-width:0;overflow-wrap:anywhere
+}
+:is(#view,#modal_overlay) :is(h2,h3,h4){color:var(--ink);text-shadow:none}
+:is(#view,#modal_overlay) :is(.cbi-map-descr,.cbi-section-descr,.cbi-value-description){color:var(--sub);line-height:1.6}
+:is(#view,#modal_overlay) :is(.cbi-section,.cbi-section-node,.cbi-value,.cbi-value-field,.cbi-dynlist,.cbi-dropdown,.table,fieldset,pre,iframe){
+ min-width:0;box-sizing:border-box;max-width:100%
+}
+:is(#view,#modal_overlay) pre{background:var(--soft);padding:12px;border-radius:10px;overflow:auto}
+:is(#view,#modal_overlay) .table :is(.table-titles,.cbi-section-table-titles){background:var(--soft)}
+:is(#view,#modal_overlay) .table .tr:is(.cbi-rowstyle-1,.cbi-rowstyle-2){background:transparent;color:var(--body)}
+#view :is(.leases,.leases6) .td{vertical-align:middle}
+#view :is(.leases,.leases6) .td:last-child>div:has(button){display:flex;align-items:center;justify-content:flex-end;gap:6px}
+#view :is(.leases,.leases6) .cbi-button{margin:0;min-height:34px;white-space:nowrap;padding:6px 11px;font-size:13px}
+#maincontent #view :is(.leases,.leases6) .cbi-button-apply{--fg:var(--blue);--bg:var(--chip);--edge:transparent}
+:is(#view,#modal_overlay) .table .th{color:var(--sub);font-size:13px;font-weight:550;background:var(--soft);text-shadow:none}
+:is(#view,#modal_overlay) .table :is(.td,.th){border-color:var(--line);padding:10px 12px}
+:is(#view,#modal_overlay) .table .tr:hover>.td{background-color:var(--soft)}
+#view :is(.leases,.leases6,.assoclist) .tr>.td{color:var(--body);background:var(--card)}
+/* Align the lease groups with the card title. Keep address octets together. */
+#view .cbi-section:has(table:is(.leases,.leases6)){--inset:22px;padding-bottom:8px}
+#view .cbi-section h3:has(+table:is(.leases,.leases6)){
+ position:sticky;left:0;margin:0;padding:2px var(--inset) 12px;color:var(--body);font-size:15px;font-weight:600;line-height:1.5
+}
+#view .cbi-section table+h3:has(+table:is(.leases,.leases6)){padding-top:20px}
+#view .cbi-section.fade-in table:is(.leases,.leases6) .tr>:is(.th,.td){
+ padding:11px clamp(8px,1vw,14px);vertical-align:middle;overflow-wrap:anywhere;word-break:normal
+}
+#view .cbi-section.fade-in :is(.leases,.leases6) .tr>:is(.th,.td):first-child{padding-left:var(--inset)}
+#view .cbi-section.fade-in :is(.leases,.leases6) .tr>:is(.th,.td):last-child{padding-right:var(--inset)}
+#view .cbi-section.fade-in :is(.leases,.leases6) .tr>.th,
+#view .cbi-section.fade-in :is(.leases,.leases6) .tr>.td:is([data-title*="IPv4"],[data-title*="MAC"],:nth-last-child(1 of :not(.cbi-section-actions))){white-space:nowrap;overflow-wrap:normal}
+#view .cbi-section.fade-in .leases .tr>.td:is(:nth-last-child(4 of :not(.cbi-section-actions)),:nth-last-child(5 of :not(.cbi-section-actions))){white-space:nowrap}
+#view :is(.leases,.leases6) .th.cbi-section-actions{text-align:right}
+@media(max-width:854px){
+ #view .cbi-section:has(table:is(.leases,.leases6)){--inset:16px}
+ #view .cbi-section.fade-in table:is(.leases,.leases6),#view :is(.leases,.leases6)>tbody{display:block;box-sizing:border-box;width:100%}
+ #view .cbi-section.fade-in :is(.leases,.leases6) .tr.table-titles{display:none}
+ #view .cbi-section.fade-in :is(.leases,.leases6) .tr:not(.table-titles){
+  display:block;padding:10px var(--inset);border:0;border-top:1px solid var(--line);margin:0
+ }
+ #view .cbi-section.fade-in table:is(.leases,.leases6) .tr.tr>td.td{
+  box-sizing:border-box;display:block;border:0;width:100%;max-width:none;text-align:right;padding:4px 0;
+  white-space:normal;overflow-wrap:anywhere;background:var(--card);line-height:1.55;font-size:13px
+ }
+ #view .cbi-section.fade-in table:is(.leases,.leases6) .tr.tr>td.td[data-title]{
+  display:flow-root;padding-left:38%
+ }
+ #view :is(.leases,.leases6) .td[data-title]::before{
+  content:attr(data-title);float:left;margin-left:-61%;max-width:58%;font-size:12px;text-align:left;color:var(--sub);font-weight:500
+ }
+ #view :is(.leases,.leases6) .td:last-child>div:has(button){flex-wrap:wrap}
+ #view :is(.leases,.leases6) .td.cbi-section-actions::before{line-height:34px}
+}
+@media(hover:hover){
+ #view :is(.leases,.leases6,.assoclist) .tr:hover>.td{background:var(--soft)}
+}
+/* Preserve LuCI's live values, zone hues, link state and signal classes. */
+:is(#view,#modal_overlay) :is(.ifacebox,.ifacebadge){
+ box-sizing:border-box;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;
+ border:0;border-radius:10px;box-shadow:none;background:var(--soft);color:var(--body);text-shadow:none;line-height:1.6
+}
+:is(#view,#modal_overlay) .ifacebadge:not(.cbi-tooltip){display:inline-flex;align-items:center;gap:8px;padding:7px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+:is(#view,#modal_overlay) .ifacebadge:not(.cbi-tooltip)>*{margin:0;min-width:0;white-space:normal}
+#view .ifacebox .ifacebox-head{border:none;background:none!important;color:var(--ink);text-shadow:none;padding:9px 12px 5px;font-weight:650}
+#view .ifacebox .ifacebox-body,#view .ifacebox-body :is(span,strong,div),#view .ifacebox-descr{min-width:0;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+#view .ifacebox-head[title]:before,#view .network-status-table .ifacebox-head:before{display:inline-block;content:"";width:9px;height:9px;margin-right:8px;background:rgb(var(--zone-color-rgb,137,151,168));border-radius:50%}
+#view .network-status-table .ifacebox-head.active:before{background:var(--mint)}
+#view .ifacebox-body[data-network]{padding:4px 12px 10px;line-height:1.9;color:var(--sub)}
+#view .ifacebox:has(>[data-network]){margin:0;min-width:min(144px,100%);border:1px solid var(--line)}
+#view .network-status-table{gap:14px;margin:0 18px 18px;min-width:0}
+#view .network-status-table>.ifacebox{margin:0;max-width:100%;flex:1 1 310px;min-width:0;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+#view .network-status-table .ifacebox-head{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line);font-size:16px}
+#view .network-status-table .ifacebox-body{gap:12px;padding:14px 16px;flex:1;height:auto}
+#view .network-status-table .ifacebox-body>*{margin:0;height:auto;gap:10px}
+#view .network-status-table .ifacebox-body .ifacebadge{flex:1 1 220px;max-width:100%;min-width:0;margin:0;align-items:flex-start;gap:12px;padding:12px}
+#view .network-status-table .ifacebox-body .ifacebadge>span{overflow:visible;flex:auto}
+#view .network-status-table .ifacebox-body span.nowrap{display:grid;grid-template-columns:clamp(68px,22%,115px) minmax(0,1fr);gap:8px;line-height:1.8;color:var(--ink)}
+#view .network-status-table .ifacebox-body span.nowrap>strong{color:var(--sub);font-weight:500}
+#view .network-status-table span.nowrap+br{display:none}
+#view .ifacebadge-active{outline:1px solid var(--mint)}
+#view .cbi-section:has(>h3+#wifi_assoclist_table){padding:18px;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+#view .cbi-section div:not(.cbi-section):has(>#wifi_assoclist_table){padding:0 16px 16px;box-sizing:border-box}
+#view #wifi_assoclist_table .ifacebadge:not(.large){flex-direction:row;text-align:left}
+#view .cbi-section.fade-in div:has(> .ifacebox img[src*="port_"]){
+ grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr))!important;gap:12px;padding:0 16px 16px;
+}
+#view .ifacebox:has(img[src*="port_"]){
+ margin:0!important;min-width:0!important;max-width:none!important;
+ border:1px solid var(--line);padding:13px;border-radius:13px;background:var(--soft);box-shadow:none;
+}
+#view .ifacebox:has(img[src*="port_"]) .ifacebox-head{background:none;color:var(--ink);border:none;text-transform:uppercase}
+#view .ifacebox:has(img[src*="port_"]) .ifacebox-body{padding:6px;line-height:1.6}
+#view .ifacebox:has(img[src*="port_"]) .ifacebox-body:last-child>.cbi-tooltip-container{text-align:center!important;font-size:12px!important;color:var(--sub)}
+#view .ifacebox:has(img[src*="port_"]) .ifacebox-head.cbi-tooltip-container{padding:4px 0;min-height:0}
+#view .ifacebox:has(img[src*="port_"]) .zonebadge{padding:0;border-radius:3px;background:var(--line)!important;height:2px!important;opacity:1!important}
+#view .ifacebox:has(img[src*="port_"]) .zonebadge[style*="zone-color"]{background:rgba(var(--zone-color-rgb),.5)!important}
+#view .ifacebox:has(img[src*="port_"]) .ifacebox-head:first-child{padding:2px 0}
+#view .cbi-section>h3:has(+#wifi_assoclist_table){margin:0 0 15px}
+#view #wifi_assoclist_table{margin:0;border-collapse:separate;border-spacing:0}
+#view #wifi_assoclist_table .th{border:none;color:var(--sub);background:var(--soft);font-weight:550;font-size:13px}
+#view #wifi_assoclist_table .th:first-child{border-radius:10px 0 0 10px}
+#view #wifi_assoclist_table .th:last-child{border-radius:0 10px 10px 0}
+#view #wifi_assoclist_table :is(.th,.td){vertical-align:middle;padding:12px;line-height:1.55}
+#view #wifi_assoclist_table .ifacebadge{background:none;padding:0;text-align:left}
+#view #wifi_assoclist_table .ifacebadge img+span>br:first-child{display:none}
+#view #wifi_assoclist_table [data-ifname] small{display:block;color:var(--sub)}
+#view #wifi_assoclist_table .td:nth-child(2){white-space:nowrap;font-variant-numeric:tabular-nums}
+#view #wifi_assoclist_table .td:nth-child(3){width:18%}
+#view #wifi_assoclist_table .td:nth-child(5){width:22%}
+#view #wifi_assoclist_table .td:last-child>button{display:inline-flex;align-items:center}
+#view .td :is(.ifacebadge[data-signal],.ifacebadge:has(img[src*="signal-"])){white-space:nowrap;flex:none;color:var(--ink)}
+#view .td .ifacebadge:has(img[src*="signal-"])>span{white-space:nowrap}
+#view :is(.cbi-section-table,.assoclist) .td.cbi-section-actions>div{width:max-content;max-width:none}
+#view .td.cbi-section-actions .cbi-button{white-space:nowrap}
+#view .cbi-section-create .cbi-button{margin:4px 0}
+@media(max-width:854px){
+ #view .network-status-table{margin-inline:10px}
+ #view .network-status-table .ifacebox-body{padding:10px}
+ #view .cbi-section:has(>h3+#wifi_assoclist_table){padding:14px}
+ #view .cbi-section-table .td.cbi-section-actions>div{width:auto;min-width:66px}
+ #view .cbi-section-table .td:has(.ifacebox),#view .cbi-section-table .td:has(.ifacebadge),#view .cbi-section-table .td[data-name="_badge"]{flex-basis:100%;max-width:100%}
+ #view .cbi-section-table .td[data-name="_badge"] .ifacebadge{flex-direction:row}
+ #view .cbi-section-table .ifacebox:has([data-network]){display:flex;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%}
+ #view .cbi-section-table .ifacebox :is(.ifacebox-head,.ifacebox-body){padding:9px 12px;flex-wrap:wrap}
+ #view .ifacebox-body[data-network] br{display:none}
+ #view .cbi-section-table .td.cbi-section-actions>div{gap:6px}
+ #view .cbi-section-table .td.cbi-section-actions .cbi-button{padding-inline:9px}
+ #view .cbi-section-table .td:not(.cbi-section-actions):has(+.cbi-section-actions){flex-basis:100%}
+ :is(#view,#modal_overlay) .cbi-value>label.cbi-value-title{display:block}
+ #view .cbi-value:not(.hidden,[hidden]):has(>.cbi-value-field>.cbi-checkbox){display:grid;grid-template-columns:1fr auto;align-items:center}
+ #view .cbi-value:has(.cbi-value-description)>.cbi-value-field:has(>.cbi-checkbox){grid-column:1/-1}
+ #view .cbi-section-create{margin-top:14px}
+ #view .cbi-map .cbi-value:last-child{border:0}
+ #view #wifi_assoclist_table{display:table;width:100%}
+ #view #wifi_assoclist_table tbody{display:block}
+ #view #wifi_assoclist_table tr.tr:not(.table-titles){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:8px;align-items:center;padding:12px 0}
+ #view #wifi_assoclist_table tr.tr.table-titles{display:none}
+ #view #wifi_assoclist_table tr.tr td.td{display:block;background:transparent;grid-column:1/-1;width:100%;border:0;padding:0;text-align:left;white-space:normal;align-self:center;overflow-wrap:anywhere}
+ #view #wifi_assoclist_table tr.tr td.td:nth-child(2){display:block!important}
+ #view #wifi_assoclist_table tr.tr td.td:before{color:var(--sub);font-weight:500;font-size:12px}
+ #view #wifi_assoclist_table tr.tr td.td:last-child>div{width:auto;justify-content:flex-start}
+ #view .td.cbi-section-actions button{max-width:100%}
+ #view .cbi-section:has(>#wifi_assoclist_table) h3{padding-bottom:4px}
+}
+:is(#maincontent,#modal_overlay) img:is([src*="/icons/wifi"],[src*="signal-"],[src*="/icons/bridge"],[src*="/icons/ethernet"],[src*="/icons/switch"],[src*="/icons/port_"],[src^="port_"]){
+ content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E");
+ width:var(--size,22px)!important;height:var(--size,22px)!important;flex:none;vertical-align:middle;
+ background:var(--icon-color,var(--blue));mask:var(--icon) center/contain no-repeat
+}
+/* Each rung uses complete concentric arcs. The image URL still selects the live RSSI tier. */
+img:is([src*="/icons/wifi"],[src*="signal-"]){--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M1.63 7.98a15.5 15.5 0 0 1 20.74 0M4.71 11.4a10.9 10.9 0 0 1 14.58 0M7.78 14.82a6.3 6.3 0 0 1 8.44 0'/%3E%3C/g%3E%3Ccircle cx='12' cy='19.5' r='1.8'/%3E%3C/svg%3E")}
+img[src*="signal-"]{--size:24px;--icon-color:var(--good)}
+img[src*="signal-050-075"]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath opacity='.32' d='M1.63 7.98a15.5 15.5 0 0 1 20.74 0'/%3E%3Cpath d='M4.71 11.4a10.9 10.9 0 0 1 14.58 0M7.78 14.82a6.3 6.3 0 0 1 8.44 0'/%3E%3C/g%3E%3Ccircle cx='12' cy='19.5' r='1.8'/%3E%3C/svg%3E")}
+img[src*="signal-025-050"]{--icon-color:var(--warn);--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath opacity='.32' d='M1.63 7.98a15.5 15.5 0 0 1 20.74 0M4.71 11.4a10.9 10.9 0 0 1 14.58 0'/%3E%3Cpath d='M7.78 14.82a6.3 6.3 0 0 1 8.44 0'/%3E%3C/g%3E%3Ccircle cx='12' cy='19.5' r='1.8'/%3E%3C/svg%3E")}
+img[src*="signal-000-025"]{--icon-color:var(--danger);--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath opacity='.32' d='M1.63 7.98a15.5 15.5 0 0 1 20.74 0M4.71 11.4a10.9 10.9 0 0 1 14.58 0M7.78 14.82a6.3 6.3 0 0 1 8.44 0'/%3E%3C/g%3E%3Ccircle cx='12' cy='19.5' r='1.8'/%3E%3C/svg%3E")}
+img:is([src*="signal-none"],[src*="signal-000-000"],[src*="/icons/wifi_disabled"]){
+ --icon-color:var(--sub);--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 2.5l19 19M9 4.3A15.5 15.5 0 0 1 22.37 8M1.63 8l3-2M4.71 11.4a10.9 10.9 0 0 1 3.5-2.1M14 8.8a10.9 10.9 0 0 1 5.3 2.6M7.78 14.82a6.3 6.3 0 0 1 6-1.38M11.2 19.5a.8.8 0 1 1 1.6 0 .8.8 0 0 1-1.6 0'/%3E%3C/svg%3E")
+}
+#view .ifacebadge[data-ifname] img[src*="/icons/wifi.svg"]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 13a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM7 16h.1M11 16h.1M6 5a10 10 0 0 1 12 0M9 8a5 5 0 0 1 6 0'/%3E%3C/svg%3E")}
+img[src*="/icons/bridge"]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM6 16v-4h12v4M12 8v4'/%3E%3C/svg%3E")}
+img[src*="/icons/switch"]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6h20v12H2zM6 10v1m4-1v1m4-1v1m4-1v1M6 15h2'/%3E%3C/svg%3E")}
+img:is([src*="/icons/ethernet"],[src*="/icons/port_"],[src^="port_"]){--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h16a1 1 0 0 1 1 1v11h-5v4H8v-4H3V5a1 1 0 0 1 1-1ZM7.5 8v3m3-3v3m3-3v3m3-3v3'/%3E%3C/svg%3E")}
+img:is([src*="/icons/port_"],[src^="port_"]){--size:32px;--icon-color:var(--mint)}
+img:is([src*="_down.svg"],[src*="_disabled.svg"]){--icon-color:var(--sub)}
+/* Native single controls, including inputs wrapped by ui.js. */
+html{scroll-padding-top:86px}
+#view :is(h2,h3,.cbi-section,.cbi-value){scroll-margin-top:8px}
+#view>p:has(>textarea:only-child){padding:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+:is(#maincontent,#modal_overlay) :is(input,select,textarea,.control-group){max-width:100%;min-width:0;box-sizing:border-box;accent-color:var(--blue)}
+:is(#maincontent,#modal_overlay) :is(#view,.modal,.cbi-section) :is(input:not([type]),input:is([type=text],[type=password],[type=number],[type=search],[type=url],[type=time],[type=email],[type=date]),textarea,select,.cbi-dropdown:not(.btn,.cbi-button)):not(:where(#tide-lan *,#tide-quick *,#tide *)){
+ box-sizing:border-box;min-width:0;max-width:100%;min-height:40px;border:1px solid var(--line);
+ padding:8px 12px;font-size:14px;line-height:1.5;border-radius:10px;
+ color:var(--ink);background:var(--soft);box-shadow:none;text-shadow:none
+}
+:is(#maincontent,#modal_overlay) :is(#view,.modal) textarea{padding:14px;line-height:1.7;resize:vertical;vertical-align:top}
+#view>p>textarea[rows]{height:clamp(220px,49vh,640px);font:14px/1.8 ui-monospace,monospace;tab-size:4}
+:is(#view,#modal_overlay) :is(input,textarea,select,.cbi-dropdown):is(.cbi-input-invalid,[aria-invalid=true],:user-invalid){border-color:var(--danger)!important}
+:is(#view,#modal_overlay) :is(input,textarea,select)::placeholder{color:var(--sub);opacity:.9}
+:is(#view,#modal_overlay) .cbi-value-field>div{max-width:100%;min-width:0}
+:is(#view,#modal_overlay) .cbi-value:not(.td)>.cbi-value-field>:is(.cbi-dropdown:not(.cbi-button),select.cbi-input-select){width:min(100%,24rem)}
+:is(#view,#modal_overlay) .cbi-value>.cbi-value-field>div>input.cbi-input-text{width:min(100%,24rem)}
+#view .cbi-value .cbi-dropdown:not(.btn,.cbi-button) ul:not(.dropdown)>li{align-items:center}
+#view .cbi-section-table:last-child{margin-bottom:0}
+:is(#view,#modal_overlay) .cbi-value-description{margin:6px 0 0;font-size:13px}
+:is(#view,#modal_overlay) .cbi-value-description::before{display:none}
+:is(#maincontent,#modal_overlay) :is(#view,.modal) select:not([multiple],[size]){
+ appearance:none;padding-right:34px;
+ background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23778a9e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 10px center/16px no-repeat
+}
+:is(#maincontent,#modal_overlay) :is(#view,.modal) .cbi-dropdown:not(.btn,.cbi-button){padding:0;align-items:stretch}
+:is(#view,#modal_overlay) .cbi-dropdown:not(.btn,.cbi-button)>ul:not(.dropdown){align-items:center;min-height:38px}
+:is(#view,#modal_overlay) .cbi-dropdown:not(.btn,.cbi-button)>ul>li{padding:8px 11px;font-style:normal;min-width:0}
+:is(#view,#modal_overlay) .cbi-dropdown:not(.btn,.cbi-button)>.open{font-size:0;min-width:34px;display:flex;align-items:center;justify-content:center;color:var(--sub)}
+:is(#view,#modal_overlay) .cbi-dropdown:not(.btn,.cbi-button)>.open::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+:is(#view,#modal_overlay) .cbi-dropdown[open]:not(.btn,.cbi-button)>.open::before{transform:rotate(225deg)}
+:is(#view,#modal_overlay) .cbi-dropdown[open]>ul.dropdown>li:is(.focus,[selected],:hover){background:var(--chip);color:var(--blue)}
+:is(#view,#modal_overlay) .control-group:has(>.cbi-input-password){display:inline-flex;align-items:center;gap:0;position:relative;height:42px;width:min(100%,24rem)}
+:is(#maincontent,#modal_overlay) :is(#view,.modal) .control-group input.cbi-input-password{width:100%;margin:0;padding-right:46px;height:42px}
+:is(#maincontent,#modal_overlay) .control-group:has(>.cbi-input-password)>button.cbi-button{
+ position:absolute;right:3px;top:3px;display:grid;place-items:center;background:none;border:none;
+ color:var(--sub);border-radius:8px;margin:0;padding:0;width:36px;height:36px;font-size:0!important;line-height:0
+}
+:is(#maincontent,#modal_overlay) .control-group:has(>.cbi-input-password)>button::before{
+ content:"";width:20px;height:20px;background:currentColor;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0'/%3E%3C/svg%3E") center/contain no-repeat
+}
+:is(#maincontent,#modal_overlay) .control-group:has(>.cbi-input-password[type=text])>button::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l18 18M9 5.4Q17 3 22 12l-2.6 3.6M5 7Q3 9 2 12q5 9 14 6.4M10 10a3 3 0 0 0 4 4'/%3E%3C/svg%3E")}
+:is(#view,#modal_overlay) input:is([type=checkbox],[type=radio]){appearance:none;position:relative;vertical-align:middle;box-sizing:border-box;flex:none;width:19px;height:19px;border:1px solid var(--sub);border-radius:5px;background:var(--card);margin:0 5px 0 0;cursor:pointer}
+:is(#view,#modal_overlay) input:is([type=checkbox],[type=radio])::before{content:none}
+:is(#view,#modal_overlay) input:is([type=checkbox],[type=radio]):checked{background:var(--blue);border-color:transparent}
+:is(#view,#modal_overlay) input:is([type=checkbox],[type=radio])::after{content:"";position:absolute;inset:2px;width:auto;height:auto;background:none}
+:is(#view,#modal_overlay) input:is([type=checkbox],[type=radio]):checked::after{background:var(--card)}
+:is(#view,#modal_overlay) input[type=radio]{border-radius:50%}
+:is(#view,#modal_overlay) input[type=checkbox]:indeterminate::after{background:var(--blue);inset:7px 3px}
+:is(#view,#modal_overlay) .cbi-checkbox>input[type=checkbox]{width:38px;height:22px;border:0;border-radius:12px;background:#8998aa}
+:is(#view,#modal_overlay) .cbi-checkbox>input[type=checkbox]:checked{background:var(--blue)}
+:is(#view,#modal_overlay) .cbi-checkbox>input[type=checkbox]::after{mask:none;inset:3px auto auto 3px;background:var(--card);height:16px;width:16px;border-radius:50%}
+:is(#view,#modal_overlay) .cbi-checkbox>input[type=checkbox]:checked::after{left:19px}
+:is(#view,#modal_overlay) .cbi-dropdown>ul.dropdown{border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:var(--shadow)}
+:is(#view,#modal_overlay) .cbi-dropdown>ul.dropdown>li{color:var(--body);white-space:normal;overflow-wrap:anywhere}
+:is(#view,#modal_overlay) .cbi-dropdown>ul.dropdown>li:is(:hover,[focus],[selected]){color:var(--blue);background:var(--chip)}
+:is(#maincontent,#modal_overlay) :is(.cbi-tabmenu,.tabs,.cbi-page-actions,.button-row,.cbi-section-create,.cbi-section-actions){flex-wrap:wrap;max-width:100%;box-sizing:border-box}
+/* Match plain buttons, button links and LuCI's split control without replacing widgets. */
+:is(#maincontent,#modal_overlay) :is(.btn,.cbi-button),
+:is(#view,#modal_overlay) :where(.button-row,.cbi-page-actions,.cbi-section-actions,.cbi-section-create)>button{
+ --bg:var(--soft);--fg:var(--ink);--edge:var(--line);
+ color:var(--fg);background:var(--bg);border:1px solid var(--edge);border-radius:9px;box-shadow:none;text-shadow:none;
+ box-sizing:border-box;max-width:100%;min-height:36px;padding:6px 13px;
+ font:550 14px/1.45 system-ui,sans-serif;text-align:center;vertical-align:middle;
+ white-space:normal;overflow-wrap:anywhere;cursor:pointer
+}
+:is(#maincontent,#modal_overlay) :is(.cbi-button-edit,.cbi-button-save,.cbi-button-action,.cbi-button-reload,.cbi-button-link){
+ --fg:var(--blue);--bg:var(--chip);--edge:transparent
+}
+:is(#maincontent,#modal_overlay) :is(.cbi-button-positive,.cbi-button-fieldadd,.cbi-button-add,.btn.success){
+ --fg:var(--good);--bg:color-mix(in srgb,var(--good) 10%,var(--card));--edge:transparent
+}
+:is(#maincontent,#modal_overlay) :is(.btn.primary,.cbi-button-apply,.cbi-button-positive.important){
+ --bg:var(--accent);--fg:white;--edge:transparent
+}
+:is(#maincontent,#modal_overlay) :is(.btn.danger,.btn.error,.cbi-button-negative,.cbi-button-reset,.cbi-button-remove,.cbi-section-remove .cbi-button){
+ --fg:var(--danger);--bg:color-mix(in srgb,var(--danger) 7%,var(--card));--edge:color-mix(in srgb,var(--danger) 24%,var(--card))
+}
+:is(#maincontent,#modal_overlay) :is(.cbi-button-add,.cbi-button-fieldadd,.cbi-button-positive,.cbi-button-action.important){border-color:color-mix(in srgb,var(--fg) 18%,var(--card))}
+:is(#maincontent,#modal_overlay) .cbi-button-negative.important{--bg:#b72838;--fg:white;--edge:transparent}
+:is(#maincontent,#modal_overlay) :is(.btn,.cbi-button):not(:disabled,[disabled],[aria-disabled=true],.disabled):hover{box-shadow:inset 0 0 0 1px currentColor}
+:is(#maincontent,#modal_overlay) :is(.btn,.cbi-button):active{filter:brightness(.92)}
+:is(#maincontent,#modal_overlay) :is(.btn,.cbi-button,input,select,textarea):is(:disabled,[disabled],[aria-disabled=true],.disabled){opacity:.55;cursor:not-allowed}
+:is(#maincontent,#modal_overlay) .cbi-button.spinning{cursor:progress}
+:is(#maincontent,#modal_overlay) .cbi-dropdown.cbi-button>.open{
+ min-width:32px;margin-left:8px;padding:0;border-left-color:color-mix(in srgb,currentColor 30%,transparent);
+ font-size:0;align-items:center
+}
+:is(#maincontent,#modal_overlay) .cbi-dropdown.cbi-button>.open::after{
+ content:"";width:6px;height:6px;transform:translateY(-1px) rotate(45deg);border:solid currentColor;border-width:0 1.6px 1.6px 0
+}
+:is(#maincontent,#modal_overlay) .cbi-dropdown.cbi-button[open]>.open::after{transform:translateY(2px) rotate(225deg)}
+:is(#maincontent,#modal_overlay) .cbi-dropdown.cbi-button>ul:not(.dropdown)>li{color:inherit;text-shadow:none;justify-content:center}
+:is(#maincontent,#modal_overlay) .cbi-dropdown.cbi-button>ul.dropdown{border-radius:10px;padding:4px;box-shadow:var(--shadow)}
+:is(#maincontent,#modal_overlay) .cbi-dropdown.cbi-button>ul.dropdown>li{border:0;border-radius:6px;padding:8px 10px}
+:is(#maincontent,#modal_overlay) .cbi-dropdown.cbi-button>ul.dropdown>li.focus{background:var(--chip);color:var(--blue)}
+:is(#maincontent,#modal_overlay) .cbi-page-actions{
+ display:flex;align-items:center;justify-content:flex-end;gap:8px;
+ background:none;border-color:var(--line);padding:16px 0;margin:0
+}
+:is(#maincontent,#modal_overlay) .cbi-page-actions::after{display:none}
+#maincontent :is(#view>.cbi-page-actions,#tide-wire-actions,.cbi-page-actions:has(>#tide-unsaved)){
+ position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:var(--gutter);right:var(--gutter);z-index:60;border:1px solid var(--line);border-radius:14px;box-sizing:border-box;width:auto;
+ background:var(--card);box-shadow:0 6px 24px #071a301a;padding:10px 12px
+}
+body:has(#view>.cbi-page-actions,#tide-wire-actions){padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+html:has(#view>.cbi-page-actions,#tide-wire-actions){scroll-padding-bottom:125px}
+#maincontent:has(#tide-wire-actions) #view>.cbi-page-actions:not(#tide-wire-actions),#view .tide-save-original{display:none!important}
+#maincontent #tide-wire-actions>.wire-note{flex:1;min-width:100px}
+#maincontent .cbi-page-actions .wire-note,#maincontent .cbi-page-actions .look-note{color:var(--sub);font-size:13px;margin-right:auto}
+#maincontent .cbi-page-actions:has(#tide-unsaved) .look-note{display:none}
+#maincontent #tide-wire-actions .wire-note:before{content:"";display:inline-block;width:8px;height:8px;background:#ee8c32;border-radius:50%;margin-right:8px}
+#tide-unsaved{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--warn);margin-right:auto}
+#tide-unsaved:before{content:"";width:8px;height:8px;background:#ee8c32;border-radius:50%}
+@media(max-width:490px){
+ #tide-unsaved{width:100%;font-size:13px}
+ body:has(#view>.cbi-page-actions,#tide-wire-actions){padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+ #maincontent #tide-wire-actions>.wire-note{flex-basis:100%}
+ #maincontent :is(#view>.cbi-page-actions,#tide-wire-actions,.cbi-page-actions:has(>#tide-unsaved)){padding:10px 7px;gap:6px}
+ #maincontent :is(#view>.cbi-page-actions,#tide-wire-actions,.cbi-page-actions:has(>#tide-unsaved))>.cbi-button{padding-inline:7px;font-size:13px!important}
+}
+:is(#maincontent,#modal_overlay) :is(.cbi-page-actions,.button-row)>:is(.btn,.cbi-button,button){
+ min-height:40px;flex:0 1 auto;margin:0!important;padding:8px 16px
+}
+:is(#view,#modal_overlay) .td.cbi-section-actions>div{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+:is(#view,#modal_overlay) .td.cbi-section-actions :is(.btn,.cbi-button){margin:0!important;min-height:34px;padding:6px 10px;font-size:13px}
+:is(#maincontent,#modal_overlay,footer) :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#view .cbi-input-invalid,#modal_overlay .cbi-input-invalid{border-color:var(--danger);box-shadow:none}
+#view>.spinning{padding:22px;border-radius:14px;color:var(--blue);background-color:var(--card)}
+body #modal_overlay .modal{
+ width:min(92vw,900px);max-width:92vw;box-sizing:border-box;padding:clamp(15px,3vw,26px);
+ border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--body);
+ box-shadow:0 16px 64px #071a3033;overflow-wrap:anywhere
+}
+#modal_overlay .modal>.button-row{gap:8px}
+#modal_overlay .modal>.button-row>button{margin:0}
+#modal_overlay .modal>.button-row>button:first-child{margin-right:auto!important}
+body :is(.alert-message,.label:not([data-indicator])){
+ --tone:var(--blue);color:var(--tone);text-shadow:none;background:var(--chip);
+ background:color-mix(in srgb,var(--tone) 9%,var(--card));border:none;border-radius:7px;overflow-wrap:anywhere
+}
+body .alert-message{border-left:3px solid currentColor;border-radius:10px;padding:14px 16px;white-space:normal}
+body :is(.alert-message,.label):is(.error,.danger){--tone:var(--danger)}
+body :is(.alert-message,.label).warning{--tone:var(--warn)}
+body :is(.alert-message,.label).success{--tone:var(--good)}
+body .alert-message :is(h4,p){color:inherit}
+@media(max-width:854px){
+ :is(#view,#modal_overlay) .cbi-value{flex-wrap:wrap}
+ :is(#view,#modal_overlay) .cbi-value>label.cbi-value-title{flex-basis:100%;width:100%;text-align:left;float:none;padding:6px 0}
+ :is(#view,#modal_overlay) .cbi-value>.cbi-value-field{margin-left:0;width:100%;flex-basis:100%}
+ :is(#view,#modal_overlay) :is(.cbi-section-table,.table):not(:has(.cbi-dropdown[open])):not(.leases,.leases6,.assoclist){overflow-x:auto}
+ :is(#view,#modal_overlay) table.table:not(.leases,.leases6,.assoclist,:where(.cbi-section-table:has(>thead))):not(:has(.cbi-dropdown)){display:block}
+ :is(#view,#modal_overlay) table.table:not(.leases,.leases6,.assoclist,:where(.cbi-section-table:has(>thead)))>tbody{display:table;width:100%}
+ #view .cbi-section .tr .td:not(.cbi-dropdown-open,.nowrap){white-space:normal}
+ #view .td.cbi-section-actions{overflow:visible}
+ #view .cbi-section-actions>div{flex-wrap:wrap;gap:4px}
+ :is(#maincontent,#modal_overlay) .cbi-page-actions>:is(.btn,.cbi-button,button){min-height:42px;padding-inline:10px}
+ :is(#view,#modal_overlay) .td.cbi-section-actions :is(.btn,.cbi-button){min-height:38px}
+ #maincontent :is(.cbi-tabmenu,.tabs)>li{max-width:100%}
+ #maincontent :is(.cbi-tabmenu,.tabs)>li>a{overflow-wrap:anywhere}
+}
+
+/* Native LuCI review also opens directly from some plugins. Retain its split button. */
+#modal_overlay>.modal.uci-dialog{
+ width:min(92vw,640px);margin:clamp(16px,12vh,130px) auto;padding:clamp(16px,3vw,24px)
+}
+#modal_overlay .uci-dialog>h4{margin:0 0 16px;line-height:1.4;color:var(--ink);font-size:19px;font-weight:650}
+#modal_overlay .uci-dialog>.cbi-section{padding:0;margin:0;border:none;background:none}
+#modal_overlay .uci-dialog :is(.cbi-section>br,.uci-change-list>br,.cbi-section>strong){display:none}
+#modal_overlay .uci-change-legend{gap:8px 12px;margin-bottom:16px;font-size:12px}
+#modal_overlay .uci-change-legend-label{flex:1 1 115px}
+#modal_overlay .uci-change-list{white-space:normal;max-height:52vh;overflow:auto;overscroll-behavior:contain}
+#modal_overlay .uci-change-list h5{
+ font:500 13px/1.5 ui-monospace,monospace;color:var(--sub);margin:16px 0 8px;overflow-wrap:anywhere
+}
+#modal_overlay .uci-change-list h5:first-child{margin-top:0}
+#modal_overlay .uci-change-list>:is(ins,del,var){
+ --tone:var(--blue);padding:12px;margin:0 0 6px;background:var(--soft);border:1px solid var(--line);
+ border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible;line-height:1.6;
+ color:var(--body);font:13px/1.6 ui-monospace,monospace
+}
+#modal_overlay .uci-change-list>ins{--tone:var(--good)}
+#modal_overlay .uci-change-list>:is(del,var:has(del)){--tone:var(--danger)}
+#modal_overlay .uci-change-list var>:is(ins,del){background:none;overflow:visible;display:inline;color:inherit}
+#modal_overlay .uci-change-list strong{color:var(--ink);font-weight:650}
+#modal_overlay .uci-dialog:lang(zh) .uci-change-legend{display:none}
+#modal_overlay .uci-change-list:lang(zh)>:is(ins,del,var){padding-left:66px}
+#modal_overlay .uci-change-list:lang(zh)>:is(ins,del,var)::before{
+ content:"修改";position:absolute;left:12px;top:12px;color:var(--tone);
+ font:600 12px/21px system-ui,sans-serif;padding:0 7px;border-radius:6px;
+ background:color-mix(in srgb,var(--tone) 11%,var(--card))
+}
+#modal_overlay .uci-change-list:lang(zh)>ins::before{content:"新增"}
+#modal_overlay .uci-change-list:lang(zh)>del::before{content:"移除"}
+#modal_overlay .uci-change-list:lang(zh)>var:has(del)::before{content:"删除"}
+#modal_overlay .uci-dialog .button-row{
+ display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);margin-top:16px;padding-top:16px
+}
+#modal_overlay .uci-dialog .button-row>.btn{
+ min-height:40px;margin:0;padding:8px 15px;text-shadow:none;font-size:14px
+}
+#modal_overlay .uci-dialog .button-row>button:first-child{margin-right:auto!important}
+@media(max-width:420px){
+ #modal_overlay .uci-dialog .button-row{gap:6px}
+ #modal_overlay .uci-dialog .button-row>.btn{padding-inline:9px;font-size:13px}
+ :is(#maincontent,#modal_overlay) .cbi-dropdown.cbi-button>.open{min-width:26px}
+ #maincontent .cbi-page-actions{gap:6px}
+ #maincontent .cbi-page-actions>.cbi-button{font-size:13px;padding-inline:9px}
+}
+
+/* File Manager injects its stylesheet after the theme and marks every tab .cbi-tab. */
+#view #file-manager-container{
+ --light-bg:var(--soft);--dark-bg:var(--soft);--light-bg-semi:var(--card);--dark-bg-semi:var(--card);
+ --light-color:var(--body);--dark-color:var(--body);--light-border:var(--line);--dark-border:var(--line);
+ box-sizing:border-box;min-width:0;background:var(--card);color:var(--body);border:1px solid var(--line);
+ border-radius:18px;box-shadow:var(--shadow);padding:clamp(13px,2vw,24px)
+}
+#file-manager-container .file-manager-header{display:grid;grid-template-columns:auto minmax(0,1fr) 42px;gap:10px;align-items:center;margin-bottom:18px}
+#view #file-manager-container .file-manager-header h2{white-space:nowrap;margin:0;font-size:21px;font-weight:650;line-height:30px}
+#view #file-manager-container :is(#path-input,#go-button){box-sizing:border-box;margin:0!important;height:42px;border-radius:10px}
+#view #file-manager-container #path-input{width:100%;min-width:0;background:var(--soft);color:var(--ink);font:15px ui-monospace,monospace}
+#view #file-manager-container #go-button{
+ display:flex;justify-content:center;align-items:center;padding:0!important;font-size:0!important;border:0;background:var(--blue);color:var(--card);cursor:pointer
+}
+#go-button::before{content:"";width:22px;height:22px;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16m-7-7 7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat;background:currentColor}
+#view #file-manager-container #go-button:hover{filter:brightness(.9)}
+#file-manager-container #tab-group .cbi-tabmenu{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 16px!important}
+#file-manager-container #tab-group .cbi-tabmenu>li{height:auto;margin:0;padding:0;border:none}
+#file-manager-container #tab-group .cbi-tabmenu>li>a{display:block;padding:8px 16px;line-height:22px;border:0;border-radius:9px;
+ color:var(--sub);background:none;font-weight:550;box-shadow:none;text-shadow:none;text-decoration:none}
+#file-manager-container #tab-group .cbi-tabmenu>li>a:hover{background:var(--soft);color:var(--ink)}
+#file-manager-container #tab-group .cbi-tabmenu>li.cbi-tab-active>a{background:var(--chip);color:var(--blue);font-weight:650}
+#view #file-list-container{box-sizing:border-box;min-width:0;max-width:100%;border:1px solid var(--line);border-radius:12px;overscroll-behavior-x:contain}
+#view #file-table{display:table;min-width:820px;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px}
+#view #file-table>tbody{display:table-row-group}
+#view #file-table :is(th,td){border:0;padding:9px 12px;vertical-align:middle;color:var(--body)}
+#view #file-table th{background:var(--soft);color:var(--sub);font-weight:550;line-height:22px}
+#view #file-table td{border-top:1px solid var(--line)}
+#view #file-list>tr{background:var(--card)}
+#view #file-list>tr:has(.select-checkbox:checked){background:var(--chip)}
+#view #file-table .resizer:after{background:var(--line);height:56%;top:22%}
+#view #file-table .sort-button{background:none;color:var(--sub);border:none;padding:0;opacity:1;font-size:14px}
+#view #file-table .sort-button:hover{color:var(--blue)}
+#view #file-table :is(.edit-button,.duplicate-button,.delete-button,.download-button){
+ display:inline-grid;place-items:center;color:var(--sub);width:24px;height:26px;vertical-align:middle;margin:0;font-size:0!important;border-radius:6px
+}
+#view #file-table .edit-button{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4'/%3E%3C/svg%3E")}
+#view #file-table .duplicate-button{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 9h12v12H9zM15 5V3H3v12h2'/%3E%3C/svg%3E")}
+#view #file-table .delete-button{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7'/%3E%3C/svg%3E");color:var(--danger)}
+#view #file-table .download-button{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4'/%3E%3C/svg%3E");color:var(--blue)}
+#view #file-table td span[title]:is(.edit-button,.duplicate-button,.delete-button,.download-button)::before{
+ content:"";mask:var(--glyph) center/contain no-repeat;background:currentColor;width:17px;height:17px
+}
+#view #file-table td span[title]:hover{background:var(--chip)}
+#view #file-table td:has(.select-checkbox){min-width:145px!important;overflow:visible}
+#view #file-table th[data-field=actions]{min-width:145px!important}
+#view #file-manager-container #status-bar{gap:10px;flex-wrap:wrap;background:none;border:0;box-shadow:none;margin:10px 0 0;padding:4px 0;min-height:26px}
+#view #status-info{min-width:0;flex-wrap:wrap;gap:6px;color:var(--sub);font-size:13px;font-weight:450;overflow-wrap:anywhere}
+#view #status-info:not(:has(*))::before{content:"";width:17px;height:17px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h9l5 5v13H5zM13 3v6h6M9 13h6m-6 4h4'/%3E%3C/svg%3E") center/contain no-repeat}
+#view #status-progress{width:auto;flex:1 1 150px}
+#view #status-progress:empty{display:none}
+#view #status-progress .cbi-progressbar>div{background:var(--mint)}
+#view #file-manager-container .cbi-page-actions{padding:14px 0 0!important;gap:8px}
+#view #file-manager-container .action-button{margin:0}
+#view #content-filemanager .action-button:first-child{--bg:var(--blue);--fg:var(--card);--edge:transparent}
+#view #delete-selected-button{--fg:var(--danger)}
+#view #editor-message{color:var(--sub);font-size:14px;font-weight:450}
+#maincontent #view #editor-textarea{line-height:1.2em;resize:none;padding:0;border:none;border-radius:0;background:var(--card)}
+#view #file-manager-container #content-help{border-color:var(--line)!important;border-radius:10px;max-width:100%}
+@media(max-width:700px){
+ #file-manager-container .file-manager-header{grid-template-columns:minmax(0,1fr) 42px;margin-bottom:12px}
+ #view #file-manager-container .file-manager-header h2{grid-column:1/-1;font-size:19px}
+ #file-manager-container #tab-group .cbi-tabmenu{gap:2px;justify-content:space-between}
+ #file-manager-container #tab-group .cbi-tabmenu>li>a{font-size:13px;padding:7px 6px}
+ #view #file-manager-container .cbi-page-actions{gap:6px;justify-content:flex-start}
+ #view #file-manager-container .action-button{font-size:13px!important;padding-inline:7px;flex:auto}
+ #view #file-manager-container :is(#status-info,#status-progress){max-width:100%}
+}
+
+/* Use the native notification and session actions, including their handlers. */
+:is(#maincontent,#modal_overlay) .alert-message{
+ background:var(--card);color:var(--body);border:1px solid var(--line);border-left:3px solid var(--tone);
+ border-radius:12px;box-shadow:none;text-shadow:none;line-height:1.6
+}
+#maincontent>.alert-message:is(.fade-in,.fade-out){gap:12px;align-items:center;padding:12px 15px;margin-bottom:16px;border-left:1px solid var(--line)}
+#maincontent>.alert-message:is(.fade-in,.fade-out)::before{
+ content:"i";flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;
+ color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,var(--card));font:700 15px system-ui
+}
+#maincontent>.alert-message:is(.fade-in,.fade-out):is(.warning,.danger,.error)::before{content:"!"}
+#maincontent>.alert-message:is(.fade-in,.fade-out).success::before{content:"✓"}
+#maincontent>.alert-message:is(.fade-in,.fade-out)>div:first-child{min-width:0}
+#maincontent>.alert-message:is(.fade-in,.fade-out)>div+div:last-child{flex:none!important}
+#maincontent>.alert-message:is(.fade-in,.fade-out) :is(h4,p){margin:0}
+#maincontent>.alert-message:is(.fade-in,.fade-out)>div+div>button.btn{min-height:32px;padding:4px 10px;font-size:13px}
+body.modal-overlay-active #modal_overlay{background:#09152680}
+#modal_overlay>.modal:has(>h4+.alert-message.warning+.right:last-child>.btn.primary:only-child){
+ width:min(420px,92vw);min-width:0;margin:clamp(20px,20vh,190px) auto;padding:clamp(18px,4vw,26px)
+}
+#modal_overlay .modal>h4:has(+.alert-message.warning+.right>.btn.primary:only-child){
+ display:flex;align-items:center;gap:10px;font-size:19px;line-height:26px;margin:0;color:var(--ink)
+}
+#modal_overlay .modal>h4:has(+.alert-message.warning+.right>.btn.primary:only-child)::before{
+ content:"";width:22px;height:22px;background:var(--blue);
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 10h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2ZM7 10V7a5 5 0 0 1 10 0v3M12 15v2'/%3E%3C/svg%3E") center/contain no-repeat
+}
+#modal_overlay .modal>h4+.alert-message.warning:has(+.right>.btn.primary:only-child){border:none;padding:0;margin:14px 0 24px}
+#modal_overlay .modal>.alert-message.warning+.right>.btn.primary:only-child{
+ background:var(--blue);color:var(--card);border:none;border-radius:10px;font-weight:600;margin:0;min-width:88px;cursor:pointer
+}
+#modal_overlay .modal>.alert-message.warning+.right>.btn.primary:only-child:hover{filter:brightness(.9)}
+
+/* LuCI uses the computed ::after width as the dynamic list's remove hit area. */
+:is(#view,#modal_overlay) .cbi-dynlist{width:min(100%,24rem);gap:6px}
+:is(#view,#modal_overlay) .cbi-dynlist>.item{
+ display:flex;align-items:center;position:relative;box-sizing:border-box;min-height:40px;
+ color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;
+ margin:0;padding:7px 44px 7px 12px;box-shadow:none;word-break:normal;overflow-wrap:anywhere
+}
+:is(#view,#modal_overlay) .cbi-dynlist>.item>span{min-width:0;white-space:normal}
+:is(#view,#modal_overlay) .cbi-dynlist>.item::after{
+ content:"×";inset:0 0 0 auto;width:40px;padding:0;border:0;cursor:pointer;justify-content:center;
+ background:none;color:var(--danger);font:400 21px/1 system-ui;box-shadow:none
+}
+:is(#view,#modal_overlay) .cbi-dynlist[disabled]>.item{padding-right:12px;cursor:default}
+:is(#view,#modal_overlay) .cbi-dynlist[disabled]>.item::after{display:none}
+:is(#view,#modal_overlay) .cbi-dynlist>.item.drag-over{border-top:2px solid var(--blue)}
+:is(#view,#modal_overlay) .cbi-dynlist>.add-item{gap:7px;align-items:center}
+:is(#view,#modal_overlay) .cbi-dynlist>.add-item>.cbi-input-text{flex:1;min-width:0;margin:0!important;border-radius:10px;height:40px}
+:is(#view,#modal_overlay) .cbi-dynlist>.add-item>.cbi-button-add{
+ display:grid;place-items:center;flex:0 0 40px;height:40px;margin:0;padding:0;border-radius:10px;font-size:19px
+}
+:is(#view,#modal_overlay) .cbi-dynlist>.add-item>.cbi-dropdown{width:100%;min-width:0}
+
+body[data-page^="admin-services-homeproxy-"] #view .cbi-section-create{
+ display:flex;gap:8px;max-width:100%;padding:0;margin:12px 0 0
+}
+body[data-page^="admin-services-homeproxy-"] #view .cbi-section-create>div:has(>.cbi-section-create-name){
+ flex:1 1 96px;min-width:0;max-width:20rem;margin:0
+}
+body[data-page^="admin-services-homeproxy-"] #view .cbi-section-create>.cbi-button{
+ margin:0;min-height:40px;flex:0 0 auto;padding-inline:10px
+}
+
+/* A named row's first cell also carries .cbi-section-table-titles. */
+:is(#view,#modal_overlay) table.cbi-section-table td.cbi-section-table-titles{background:transparent;color:var(--ink);font-weight:600}
+:is(#view,#modal_overlay) table.cbi-section-table .placeholder>.td{color:var(--sub);font-weight:400}
+:is(#view,#modal_overlay) table.cbi-section-table .placeholder em{font-style:normal}
+:is(#view,#modal_overlay) table.cbi-section-table .td.cbi-section-actions .cbi-button.drag-handle{
+ min-width:32px;cursor:grab;color:var(--sub);font-size:0!important;position:relative
+}
+:is(#view,#modal_overlay) table.cbi-section-table .drag-handle::before{
+ content:"";position:absolute;inset:0;margin:auto;width:12px;height:18px;
+ background:radial-gradient(circle,currentColor 1.4px,transparent 1.6px) 0 0/6px 6px
+}
+@media(min-width:601px) and (max-width:854px){
+ :is(#view,#modal_overlay) table.cbi-section-table .tr>:is(.th,.td){padding:9px 7px}
+ :is(#view,#modal_overlay) table.cbi-section-table .td.cbi-section-actions>div{width:max-content;gap:5px}
+ :is(#view,#modal_overlay) table.cbi-section-table .td[data-name="_apply"] .cbi-button{min-height:38px;margin:0}
+}
+@media(max-width:600px){
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table>thead{display:none}
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table,
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table>tbody{display:block}
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .tr:not(.placeholder){
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;padding:14px 0;margin:0;border-top:1px solid var(--line)
+ }
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .tr:not(.placeholder)>.td{
+  flex:1 1 25%;padding:0;display:block;height:auto;align-self:flex-start;min-width:0;white-space:normal;border:0
+ }
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .td[data-title]::before{
+  content:attr(data-title);display:block;color:var(--sub);font-size:12px;font-weight:500;line-height:20px
+ }
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .tr>.td:is(.cbi-section-table-titles,.cbi-section-actions){flex-basis:100%;width:100%}
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .tr>.td.cbi-section-table-titles{font-size:15px}
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .tr>.td[data-name="_apply"]{flex:0 0 auto;order:1;width:auto}
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .td[data-name="_apply"]::before{display:none}
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .td[data-name="_apply"] .cbi-button{min-height:38px;margin:0}
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .tr>.td.cbi-section-actions{min-width:0!important;width:100%!important}
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .tr:has(>[data-name="_apply"])>.td.cbi-section-actions{order:2;flex:1 1 140px;width:auto!important}
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .tr>.td[data-name="address"]{flex:2 1 51%}
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .tr>.td:is([data-name="type"],[data-name="port"]){flex:1 1 20%}
+ body[data-page^="admin-services-homeproxy-"] #view table.cbi-section-table .td.cbi-section-actions>div{width:auto}
+}
+
+/* Startup uses plain .btn elements inside LuCI's 1% action column. */
+body[data-page="admin-system-startup"] #view table.table{
+ margin:0;background:var(--card);border:1px solid var(--line);border-radius:13px;
+ border-collapse:separate;border-spacing:0;overflow:hidden
+}
+body[data-page="admin-system-startup"] #view .table-titles .th{border-top:0;vertical-align:middle}
+body[data-page="admin-system-startup"] #view .tr>:first-child{width:8em;text-align:center;white-space:nowrap;color:var(--sub)}
+body[data-page="admin-system-startup"] #view td:nth-child(2){font-weight:600;color:var(--ink)}
+body[data-page="admin-system-startup"] #view .td.cbi-section-actions>div{width:max-content;flex-wrap:nowrap}
+body[data-page="admin-system-startup"] #view .td.cbi-section-actions .btn{white-space:nowrap;overflow-wrap:normal}
+body[data-page="admin-system-startup"] #view .td.cbi-section-actions .btn:first-child{margin-right:8px!important}
+body[data-page="admin-system-startup"] #view .td.cbi-section-actions .btn:last-child{
+ --fg:var(--danger);--bg:color-mix(in srgb,var(--danger) 7%,var(--card))
+}
+@media(max-width:600px){
+ body[data-page="admin-system-startup"] #view table.table,body[data-page="admin-system-startup"] #view table.table>tbody{display:block;width:100%;box-sizing:border-box}
+ body[data-page="admin-system-startup"] #view .tr.table-titles{display:none}
+ body[data-page="admin-system-startup"] #view table.table .tr:not(.table-titles){
+  display:grid;grid-template-columns:repeat(10,minmax(0,1fr));align-items:center;gap:9px 5px;margin:0;
+  padding:10px;border:none
+ }
+ body[data-page="admin-system-startup"] #view .tr:has(button)+.tr:has(button){box-shadow:inset 0 1px var(--line)}
+ body[data-page="admin-system-startup"] #view .tr .td{
+  display:block;align-self:center;grid-column:span 5;width:auto;margin:0;padding:0;border:0;background:none
+ }
+ body[data-page="admin-system-startup"] #view .tr .td:first-child{
+  grid-column:span 2;justify-self:start;line-height:24px;border-radius:6px;padding:0 7px;background:var(--soft)
+ }
+ body[data-page="admin-system-startup"] #view .tr .td::before{display:none}
+ body[data-page="admin-system-startup"] #view .tr .td.cbi-section-actions,body[data-page="admin-system-startup"] #view .td.cbi-section-actions>div{display:contents}
+ body[data-page="admin-system-startup"] #view .td.cbi-section-actions .btn{
+  grid-column:span 2;width:100%;padding:4px 0;font-size:13px;min-height:36px
+ }
+ body[data-page="admin-system-startup"] #view .td.cbi-section-actions .btn:first-child{
+  grid-column:span 3;width:auto;min-width:64px;justify-self:end;margin:0!important;min-height:32px;padding-inline:8px
+ }
+ body[data-page="admin-system-startup"] #view .td.cbi-section-actions .btn:nth-child(4){grid-column:span 4}
+}
+
+/* Processes: let only the command absorb excess width and wrap. */
+body[data-page="admin-status-processes"] #view .cbi-section:has(>table.table){
+ background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:14px 0
+}
+body[data-page="admin-status-processes"] #view table.table{width:100%;margin:0}
+body[data-page="admin-status-processes"] #view .table .tr>:is(.td,.th){
+ padding:8px 10px;width:1%;white-space:nowrap;word-break:normal;overflow-wrap:normal;vertical-align:middle
+}
+body[data-page="admin-status-processes"] #view .table .tr>.th{border:0}
+body[data-page="admin-status-processes"] #view .table .tr>:nth-child(3){
+ width:auto;white-space:normal;overflow-wrap:anywhere;line-height:1.5;color:var(--ink)
+}
+body[data-page="admin-status-processes"] #view .table .tr>:is(:nth-child(4),:nth-child(5)){text-align:right}
+body[data-page="admin-status-processes"] #view .td.cbi-section-actions>div{flex-wrap:nowrap;gap:5px;width:max-content}
+body[data-page="admin-status-processes"] #view .td.cbi-section-actions .btn{
+ padding:4px 8px;min-height:30px;font-size:13px;line-height:20px;border-radius:8px;white-space:nowrap
+}
+body[data-page="admin-status-processes"] #view .td.cbi-section-actions .btn:nth-child(2){
+ --fg:var(--body);--bg:var(--soft);--edge:var(--line)
+}
+@media(max-width:900px){
+ body[data-page="admin-status-processes"] #view table.table{display:block}
+ body[data-page="admin-status-processes"] #view table.table>tbody{display:block}
+ body[data-page="admin-status-processes"] #view .table .tr.table-titles{display:none}
+ body[data-page="admin-status-processes"] #view .table .tr:has(button){
+  display:grid;grid-template-columns:max-content minmax(0,1fr) auto auto;align-items:center;
+  gap:7px 10px;margin:0;padding:11px 12px;border:0
+ }
+ body[data-page="admin-status-processes"] #view .tr:has(button)+.tr{box-shadow:inset 0 1px var(--line)}
+ body[data-page="admin-status-processes"] #view .table .tr>.td{
+  display:block;align-self:center;border:0;width:auto;padding:0;line-height:1.5;font-size:13px
+ }
+ body[data-page="admin-status-processes"] #view .table .tr>.td:before{display:none}
+ body[data-page="admin-status-processes"] #view .table .tr>.td:first-child{color:var(--blue);font-weight:600}
+ body[data-page="admin-status-processes"] #view .table .tr>.td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
+ body[data-page="admin-status-processes"] #view .table .tr>.td:nth-child(3){grid-row:2;grid-column:1/-1}
+ body[data-page="admin-status-processes"] #view .table .tr>.td:is(:first-child,:nth-child(4),:nth-child(5))::before{
+  content:attr(data-title);display:inline;color:var(--sub);margin-right:4px;font-size:12px;font-weight:400
+ }
+ body[data-page="admin-status-processes"] #view .table .tr>.td:nth-child(4)::before{content:"CPU"}
+ body[data-page="admin-status-processes"] #view .table .tr>.td:nth-child(5)::before{content:"RAM"}
+ html[lang^="zh"] body[data-page="admin-status-processes"] #view .table .tr>.td:nth-child(5)::before{content:"内存"}
+ body[data-page="admin-status-processes"] #view .table .tr>.td.cbi-section-actions{grid-column:1/-1;grid-row:3;justify-self:end}
+ body[data-page="admin-status-processes"] #view .td.cbi-section-actions .btn{min-height:34px;padding-inline:12px}
+}
+@media(min-width:540px) and (max-width:900px){
+ body[data-page="admin-status-processes"] #view .table .tr:has(button){
+  grid-template-columns:max-content minmax(0,1fr) auto auto auto;column-gap:15px;padding:8px 12px
+ }
+ body[data-page="admin-status-processes"] #view .table .tr>.td.cbi-section-actions{grid-area:1/5}
+ body[data-page="admin-status-processes"] #view .td.cbi-section-actions .btn{padding-inline:8px;min-height:30px}
+}
+#maincontent #tide-wire-actions>.wire-note,#maincontent .cbi-page-actions #tide-unsaved{text-align:left;justify-content:flex-start}

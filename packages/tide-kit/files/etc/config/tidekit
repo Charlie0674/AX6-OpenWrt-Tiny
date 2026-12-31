@@ -1,0 +1,4 @@
+config tidekit 'settings'
+	option filter '4096'
+	option preset 'original'
+	option optimize '0'

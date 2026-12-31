@@ -36,6 +36,9 @@ for f in "${manifest_files[@]}"; do
   if awk '{print $1}' "$f" | grep -Fxq 'sing-box'; then
     echo 'ERROR: full sing-box found in manifest; refusing artifact.' >&2; exit 1
   fi
+  grep -Eq '^dnsmasq-full[[:space:]]' "$f" || {
+    echo 'ERROR: dnsmasq-full absent in manifest' >&2; exit 1;
+  }
   awk '{print $1}' "$f" | grep -Fxq 'luci-app-homeproxy' || {
     echo 'ERROR: HomeProxy missing in manifest.' >&2; exit 1;
   }

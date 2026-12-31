@@ -1,0 +1,76 @@
+/* No web fonts or third-party assets. */
+body{margin:0;padding:0;overflow-y:auto}
+#harbor{
+ --ink:#172f43;--sub:#506778;--accent:#116e80;--field:#f5f8fb;--line:#dce6eb;--panel:#fffffffa;
+ position:relative;isolation:isolate;box-sizing:border-box;min-height:100vh;min-height:100svh;
+ display:grid;grid-template-columns:1fr clamp(380px,31vw,444px) 12%;align-items:center;
+ padding:104px 0;color:var(--ink);background:#acdbe0;
+ font:15px/1.5 system-ui,"PingFang SC","Microsoft Yahei",sans-serif
+}
+#harbor::before{content:"";position:absolute;inset:0;z-index:-1;background:url(harbor.svg) left center/cover}
+[data-darkmode=true] #harbor{
+ --ink:#edf7ff;--sub:#a3bed1;--accent:#73d6da;--panel:#102535fa;--field:#0a1c2b;--line:#284252;
+ color-scheme:dark;background:#09273d
+}
+[data-darkmode=true] #harbor::before{background-image:url(harbor.svg#night)}
+#harbor header,#harbor footer{
+ position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+ background:none;margin:0;padding:30px 4.8vw;box-shadow:none;border:none;color:inherit
+}
+#harbor header strong{display:flex;align-items:center;gap:10px;font-size:24px;letter-spacing:-1px}
+#harbor header strong::before{content:"";background:url(wave.svg) center/contain no-repeat;width:34px;height:34px}
+[data-darkmode=true] #harbor header strong::before{background-image:url(logo.svg)}
+#harbor footer{inset:auto 0 0;justify-content:center;gap:10px;letter-spacing:1px;color:#efffffdf;font-size:13px;font-weight:500}
+#harbor form{
+ grid-column:2;display:block;width:100%;box-sizing:border-box;margin:0;padding:clamp(30px,3vw,44px);background:var(--panel);
+ border:1px solid #ffffff30;border-radius:25px;box-shadow:0 16px 55px #062e491a,0 3px 8px #002a4312
+}
+#harbor .device{display:flex;gap:9px;align-items:center;color:var(--accent);font-size:14px;font-weight:650}
+#harbor h1{font-family:inherit;font-size:29px;font-weight:700;line-height:1.4;color:inherit;margin:10px 0 28px;padding:0;border:none}
+#harbor label{display:block;color:inherit;margin:20px 0 8px;font-size:14px;font-weight:550}
+#harbor input{
+ display:block;box-sizing:border-box;margin:0;border-radius:11px;height:49px;padding:0 14px;width:100%;max-width:none;
+ background:var(--field);border:1px solid var(--line);color:inherit;font:inherit;font-size:16px;box-shadow:none
+}
+#harbor input::placeholder{font-size:14px;color:var(--sub);opacity:.78}
+#harbor button{font:inherit;cursor:pointer;padding:0;border:none;color:var(--sub);background:none;box-shadow:none;margin:0;text-shadow:none}
+#harbor button:not([hidden]){display:flex;align-items:center;justify-content:center}
+#harbor svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#harbor button[type=submit]{width:100%;height:50px;gap:9px;color:white;background:#116e80;margin-top:30px;border-radius:11px;font-weight:600;font-size:16px}
+[data-darkmode=true] #harbor button[type=submit]{color:var(--field);background:var(--accent)}
+#harbor .pass{position:relative}
+#harbor #luci_password{padding-right:50px}
+#harbor #reveal{position:absolute;right:2px;top:2px;width:45px;height:45px;border-radius:9px}
+#harbor [aria-pressed=false] .slash,#harbor .moon,[data-darkmode=true] #harbor .sun{display:none}
+[data-darkmode=true] #harbor .moon{display:block;color:#c3e6ff}
+#harbor #tide-mode{width:42px;height:42px;border-radius:13px;color:#a75b0c;background:var(--panel);box-shadow:0 2px 8px #1234}
+#harbor button:hover{filter:brightness(1.13)}
+#harbor :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#harbor [role=alert]{color:#a63629;background:#ffeddf;padding:10px 13px;border-radius:9px;font-size:14px}
+@media(max-width:1050px){#harbor{grid-template-columns:1fr 370px 6%}}
+@media(max-width:800px),(max-aspect-ratio:1/1){
+ #harbor{display:flex;justify-content:center;align-items:flex-start;padding:clamp(200px,37svh,390px) 18px 76px}
+ #harbor::before{bottom:auto;height:64%;background-position:left bottom}
+ #harbor{background:#18546c}
+ [data-darkmode=true] #harbor{background:#081a32}
+ #harbor header{padding:18px 22px}
+ #harbor header strong{font-size:21px;gap:7px}
+ #harbor header strong::before{width:30px;height:30px}
+ #harbor form{max-width:415px;padding:25px;border-radius:21px}
+ #harbor h1{font-size:25px;margin:7px 0 18px}
+ #harbor label{margin-top:15px}
+ #harbor button[type=submit]{margin-top:24px}
+ #harbor footer{padding:18px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #harbor{display:grid;grid-template-columns:1fr 340px 4%;padding:76px 0 62px}
+ #harbor::before{height:100%;background-size:cover}
+ #harbor header{padding:15px 4%}
+ #harbor form{padding:20px 25px}
+}
+#harbor .scenery{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;z-index:-1;pointer-events:none}
+#harbor:has(.scenery)::before{background:none}
+#harbor .scenery~header{background:linear-gradient(#0005,transparent);color:white;text-shadow:0 1px 5px #0008}
+#harbor .scenery~header strong:before{background-image:url(logo.svg)}
+#harbor .scenery~footer{background:linear-gradient(transparent,#0005);text-shadow:0 1px 5px #0008}
+#harbor #film{position:absolute;bottom:18px;right:18px;z-index:1;width:40px;height:40px;border-radius:50%;color:white;background:#0008}

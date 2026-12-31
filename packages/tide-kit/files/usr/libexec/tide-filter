@@ -1,0 +1,80 @@
+#!/bin/sh
+# One-shot AdAway converter. The remote file is data, never dnsmasq configuration.
+set -eu
+umask 077
+export LC_ALL=C
+status=/var/run/tide-filter.status
+lock=/var/run/tide-filter.lock
+action=${1:-sync}
+mkdir "$lock" 2>/dev/null || exit 1
+trap 'rm -f "$lock"/*; rmdir "$lock"' EXIT
+trap 'exit 1' INT TERM HUP
+set -- /var/etc/dnsmasq.conf.*
+[ "$#" = 1 ] && [ -f "$1" ] || exit 1
+id=${1##*.}
+case "$id" in ''|*[!a-zA-Z0-9_]*) exit 1;; esac
+dir=/tmp/dnsmasq.$id.d
+[ -d "$dir" ] && grep -qxF "conf-dir=$dir" "$1" || exit 1
+out="$dir/tide-filter.conf"
+report(){
+	n=0
+	if [ -f "$out" ]; then n=$(wc -l < "$out"); fi
+	printf '%s %s %s %s\n' "$1" "$n" "$(date +%s)" "$cap" > "$lock/status"
+	mv "$lock/status" "$status"
+}
+reload(){
+	/etc/init.d/dnsmasq restart && sleep 1 && /etc/init.d/dnsmasq running
+}
+install_list(){
+	dnsmasq --test -C "$1" >/dev/null 2>&1 || return 1
+	if [ -f "$out" ]; then
+		cmp -s "$1" "$out" && return 0
+		cp "$out" "$lock/previous" || return 1
+	fi
+	# /var/run and /tmp use the same tmpfs on OpenWrt.
+	mv "$1" "$out" || return 1
+	if ! reload; then
+		if [ -f "$lock/previous" ]; then mv "$lock/previous" "$out"; else rm -f "$out"; fi
+		reload || :
+		return 1
+	fi
+}
+cap=$(uci -q get tidekit.settings.filter || echo 0)
+[ "$action" != remove ] || cap=0
+case "$cap" in
+ 0) if [ -f "$out" ]; then rm -f "$out"; reload; fi
+    report off; exit 0 ;;
+ 2048|4096|8192) ;;
+ *) exit 1 ;;
+esac
+if [ "$action" = sync ] && [ -s "$out" ] && [ -s "$status" ]; then
+	read -r result n stamp old < "$status"
+	if [ "$result" = ok ] && [ "$old" = "$cap" ] && [ "$(($(date +%s)-stamp))" -lt 3600 ]; then exit 0; fi
+fi
+if [ ! -s "$out" ]; then
+	printf 'address=/%s/\n' doubleclick.net googlesyndication.com googleadservices.com adservice.google.com ads.yahoo.com > "$lock/base"
+	install_list "$lock/base" || exit 1
+	report seed
+fi
+fetch(){
+	(ulimit -f 1024 && uclient-fetch -q -T 25 -O "$lock/hosts" https://adaway.org/hosts.txt) || return 1
+	[ "$(wc -c < "$lock/hosts")" -le 524288 ] || return 1
+	grep -q '^# AdAway default blocklist' "$lock/hosts" || return 1
+	LC_ALL=C awk -v cap="$cap" '
+	$1=="127.0.0.1" || $1=="0.0.0.0" {
+		d=tolower($2)
+		if (length(d)>253 || d !~ /^[a-z0-9.-]+[.][a-z][a-z]+$/ || d ~ /[.](lan|local|localhost|internal|arpa|home)$/) next
+		k=split(d,a,"[.]")
+		for(i=1;i<=k;i++) if(!length(a[i]) || length(a[i])>63 || a[i] ~ /^-|-$/) next
+		print "address=/" d "/"
+		if (++n>=cap) exit
+	}
+	END { if(n<500) exit 1 }' "$lock/hosts" > "$lock/list" || return 1
+	install_list "$lock/list"
+}
+if fetch; then
+	report ok
+else
+	report stale
+	exit 1
+fi

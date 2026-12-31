@@ -27,6 +27,30 @@ printf '::group::Update feeds\n'
 ./scripts/feeds update -a
 printf '::endgroup::\n'
 
+# The stock ttyd picker includes inactive devices, aliases, and every IP address.
+# Keep the interface choice to devices that are up so the terminal settings page
+# stays usable. The ttyd init script still resolves an existing @lan default.
+ttyd_patch="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/patches/0002-ttyd-limit-interface-picker.patch"
+ttyd_keep="${ttyd_patch%/*}/0003-ttyd-keep-current-binding.patch"
+ttyd_view='feeds/luci/applications/luci-app-ttyd/htdocs/luci-static/resources/view/ttyd/config.js'
+[[ -f "$ttyd_view" && -f "$ttyd_patch" && -f "$ttyd_keep" ]] || {
+  echo 'ERROR: ttyd interface picker file or scope patch missing.' >&2; exit 1;
+}
+printf '::group::Narrow ttyd interface choices\n'
+if grep -Fq 'o.noinactive  = true;' "$ttyd_view"; then
+  echo 'ttyd interface picker scope fix already present; skipping patch.'
+else
+  (cd feeds/luci && patch --batch --forward -p1 --input "$ttyd_patch")
+fi
+if ! grep -Fq 'function renderTtydInterface(' "$ttyd_view"; then
+  (cd feeds/luci && patch --batch --forward -p1 --input "$ttyd_keep")
+fi
+grep -Fq 'o.noinactive  = true;' "$ttyd_view" && ! grep -Fq 'o.includeips = true;' "$ttyd_view" &&
+  grep -Fq 'function renderTtydInterface(' "$ttyd_view" || {
+  echo 'ERROR: expected ttyd interface picker changes were not applied.' >&2; exit 1;
+}
+printf '::endgroup::\n'
+
 # Upstream HomeProxy declares +sing-box. The tiny package provides the
 # virtual sing-box name, but relying on variant selection is brittle.
 # Fail closed if upstream changed the dependency unexpectedly.
@@ -44,6 +68,10 @@ fi
 grep -Eq '^[[:space:]]*\+sing-box-tiny([[:space:]\\]|$)' "$hp" || {
   echo 'ERROR: HomeProxy tiny dependency not found after patch.' >&2; exit 1;
 }
+
+sh "$(dirname "${BASH_SOURCE[0]}")/homeproxy-dns.sh" prepare "${hp%/*}/root/etc/init.d/homeproxy"
+sh "$(dirname "${BASH_SOURCE[0]}")/homeproxy-singbox.sh" prepare \
+  "${hp%/*}/root/etc/homeproxy/scripts" feeds/packages/net/sing-box/Makefile
 
 printf '::group::Install feeds\n'
 ./scripts/feeds install -a

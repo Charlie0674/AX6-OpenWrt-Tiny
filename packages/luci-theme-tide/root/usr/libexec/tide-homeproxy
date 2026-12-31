@@ -1,0 +1,225 @@
+#!/usr/bin/ucode
+// Invoked by LuCI file.exec. No resident service or config writes.
+import * as fs from 'fs';
+import { connect } from 'ubus';
+import { cursor } from 'uci';
+import { isEmpty, strToBool, strToInt, strToTime, removeBlankAttrs, RUN_DIR } from '/etc/homeproxy/scripts/homeproxy.uc';
+
+const cfg = cursor(), bus = connect(null, 2), op = ARGV[0];
+const get = (s,k) => cfg.get('homeproxy',s,k);
+function reason(log, fallback) {
+	for (let pair in [
+		[/reality verification failed/i,'reality'],
+		[/address already in use/i,'port'],
+		[/certificate|x509|SSL verify error/i,'cert'],
+		[/no such host|lookup |dns query|exchange failed/i,'dns'],
+		[/connection refused/i,'refused'],
+		[/connection reset|EOF/i,'reset'],
+		[/network is unreachable|no route to host/i,'route'],
+		[/timed out|timeout|deadline exceeded/i,'timeout'],
+		[/dnsmasq nftset unavailable/i,'nftset'],
+		[/nftset|nftables|firewall/i,'firewall'],
+		[/unknown command|not included|not found: timeout/i,'unsupported'],
+		[/invalid|unknown field|configuration|parse config/i,'config']
+	]) if (match(log,pair[0])) return pair[1];
+	return fallback;
+}
+function now() {
+	let t = clock(true);
+	return t[0]*1000 + int(t[1]/1000000);
+}
+function fetch(out) {
+	let input = fs.mkstemp(), err = fs.mkstemp();
+	let data = sprintf('%J',removeBlankAttrs({log:{level:'error'},outbounds:[out]}));
+	if (input.write(data) != length(data)) return {error:'failed'};
+	input.seek(0);
+	let start = now();
+	// Only anonymous descriptors appear in argv. No listeners, shell-supplied URLs or credentials.
+	let rc = system(sprintf('GOMAXPROCS=1 GOMEMLIMIT=16MiB timeout -s KILL 6 /usr/bin/sing-box tools fetch -c stdin -o tide https://www.google.com/generate_204 <&%d >/dev/null 2>&%d',input.fileno(),err.fileno()));
+	let elapsed = now()-start;
+	err.seek(0);
+	let log = err.read(8192) || '';
+	input.close();
+	err.close();
+	return rc ? {error:reason(log,elapsed >= 5900 ? 'timeout' : rc == 127 ? 'unsupported' : 'failed')} : {ms:elapsed};
+}
+function probe(id) {
+	if (!match(id || '', /^[a-zA-Z0-9_]+$/)) return {error:'save'};
+	let node = cfg.get_all('homeproxy',id);
+	if (node?.['.type'] != 'node') return {error:'save'};
+	if (!(node.type in ['http','socks','shadowsocks','vless','vmess','trojan','hysteria','hysteria2','tuic','anytls']) ||
+	    node.shadowsocks_plugin || node.tls_insecure == '1') return {error:'unsupported'};
+	if (!node.address || !node.port) return {error:'config'};
+	// Reuse only the installed outbound mapper, never execute the config writer.
+	let src = fs.readfile('/etc/homeproxy/scripts/generate_client.uc') || '';
+	let pos = index(src,'function generate_outbound(node) {');
+	let part = substr(src,pos);
+	part = substr(part,0,index(part,'\n}')+2);
+	if (pos < 0 || index(part,'return outbound;') < 0) return {error:'unsupported'};
+	let make = loadstring('return function(node,self_mark,isEmpty,strToInt,strToBool,strToTime){' +
+		part + '\nreturn generate_outbound(node);};')();
+	let out = make(node,get('infra','self_mark') || '100',isEmpty,strToInt,strToBool,strToTime);
+	if (!out || out.type != node.type || out.server != node.address || out.plugin) return {error:'config'};
+	out.tag = 'tide';
+	return fetch(out);
+}
+function tcp(node) {
+	if (node.type in ['tuic','hysteria','hysteria2','wireguard','direct'] || node.transport == 'quic')
+		return {error:'unsupported'};
+	let host = node.address, port = int(node.port);
+	if (!host || length(host)>253 || match(host, /[^a-zA-Z0-9.:%_-]/) || !port || port<1 || port>65535)
+		return {error:'config'};
+	let input = fs.mkstemp(), output = fs.mkstemp();
+	input.write(sprintf('%s %d\n',host,port));
+	input.seek(0);
+	let start = now();
+	let rc = system(sprintf('timeout -s KILL 4 /usr/libexec/tide-tcp <&%d >&%d 2>/dev/null',input.fileno(),output.fileno()));
+	output.seek(0);
+	let res = trim(output.read(32) || '');
+	input.close();
+	output.close();
+	if (rc) return {error:now()-start >= 3900 ? 'timeout' : 'helper'};
+	if (match(res,/^[0-9]+$/)) return {ms:int(res)};
+	return {error:(res in ['dns','route','timeout','reset','refused']) ? res : 'failed'};
+}
+// One bounded RAM cache per test type. Never use these results to authorize start.
+function measure(id) {
+	if (!match(id || '', /^[a-zA-Z0-9_]+$/)) return {error:'save'};
+	let node = cfg.get_all('homeproxy',id);
+	if (node?.['.type'] != 'node') return {error:'save'};
+	let file = '/var/run/tide-homeproxy-'+op;
+	let key, rows = [];
+	try {
+		let digest = require('digest');
+		key = digest.sha256(sprintf('%J', [id,node,get('infra','self_mark'),fs.stat('/etc/homeproxy/scripts/generate_client.uc')?.mtime]));
+		let saved = json(fs.readfile(file));
+		if (type(saved) == 'array')
+			rows = filter(saved, item => item.at <= time() && time()-item.at < 60);
+	} catch (e) {}
+	if (key && ARGV[2] != 'fresh')
+		for (let item in rows)
+			if (item.key == key) return item.result;
+	let result = op == 'tcp' ? tcp(node) : probe(id);
+	result.at = time();
+	if (node.tls == '1' && node.tls_reality == '1') result.reality = true;
+	if (key) {
+		rows = filter(rows, item => item.key != key);
+		while (length(rows) >= 64) shift(rows);
+		push(rows,{key,at:result.at,result});
+		let f = fs.open(file,'w',0600);
+		if (f) {
+			f.write(sprintf('%J',rows));
+			f.close();
+		}
+	}
+	return result;
+}
+function tail(file, offset) {
+	let f = fs.open(RUN_DIR+'/'+file+'.log','r');
+	if (!f) return '';
+	let size = fs.stat(RUN_DIR+'/'+file+'.log')?.size || 0;
+	f.seek(max(offset > size ? 0 : offset,size-8192));
+	let data = f.read(8192);
+	f.close();
+	return data || '';
+}
+function running() {
+	let list = bus.call('service','list',{name:'homeproxy'});
+	if (type(list) != 'object' || (list.homeproxy && type(list.homeproxy.instances) != 'object')) die('status');
+	let instances = list.homeproxy?.instances;
+	return {running:!!instances?.['sing-box-c']?.running,server:!!instances?.['sing-box-s']?.running};
+}
+const siteHosts = {baidu:'www.baidu.com/',chatgpt:'chatgpt.com/',claude:'claude.ai/',
+		google:'www.google.com/generate_204',github:'github.com/'};
+function listener() {
+	let conf = json(fs.readfile(RUN_DIR+'/sing-box-c.json'));
+	let inbound = filter(conf.inbounds, i => i.type == 'mixed' && i.tag == 'mixed-in')[0];
+	return length(inbound?.users) ? null : int(inbound?.listen_port);
+}
+function via_proxy(key) {
+	if (!running().running) return {error:'offline'};
+	let port = listener();
+	if (!port) return {error:'listener'};
+	let input = fs.mkstemp(), output = fs.mkstemp();
+	input.write(sprintf('%d\n',port));
+	input.seek(0);
+	let offset = fs.stat(RUN_DIR+'/sing-box-c.log')?.size || 0;
+	let start = now();
+	// key was checked against the closed list of site names.
+	let rc = system(sprintf('/usr/libexec/tide-tcp %s <&%d >&%d 2>/dev/null',key,input.fileno(),output.fileno()),9000);
+	let ms = now()-start;
+	output.seek(0);
+	let result = trim(output.read(32) || '');
+	input.close();
+	output.close();
+	if (rc) return {error:ms>=7900 ? 'timeout' : 'helper'};
+	if (match(result,/^[2-5][0-9]{2}$/)) {
+		let code = int(result);
+		return code < 300 ? {ms} : {http:code};
+	}
+	if (result in ['reset','tls','proxy']) {
+		let log = tail('sing-box-c',offset);
+		for (let line in split(log,'\n'))
+			if (index(line,split(siteHosts[key],'/')[0])>=0) result = reason(line,result);
+	}
+	return {error:result};
+}
+function site(key) {
+	if (!(key in keys(siteHosts))) return {error:'unsupported'};
+	if (ARGV[2] == 'proxy') return via_proxy(key);
+	let err = fs.mkstemp(), start = now();
+	let rc = system(sprintf('/usr/bin/wget --spider -T 8 https://%s >/dev/null 2>&%d',siteHosts[key],err.fileno()),9000);
+	let elapsed = now()-start;
+	err.seek(0);
+	let log = err.read(4096) || '';
+	err.close();
+	let code = match(log,/HTTP error ([0-9]{3})/);
+	if (code) return {http:int(code[1])};
+	return rc ? {error:reason(log, elapsed >= 7900 ? 'timeout' : 'failed')} : {ms:elapsed};
+}
+function main() {
+	if (op == 'site') return site(ARGV[1]);
+	if (op == 'status') return running();
+	let lock = fs.open(op == 'tcp' ? '/var/run/tide-homeproxy-tcp.lock' : '/var/run/tide-homeproxy.lock','a',0600);
+	if (!lock || !lock.lock('xn')) return {error:'busy'};
+	if (op in ['tcp','probe']) return measure(ARGV[1]);
+	let state = running();
+	if (op == 'verify') {
+		if (!state.running) return {running:false,error:'start'};
+		let port = listener();
+		if (!port) return {running:true,error:'unsupported'};
+		let offset = fs.stat(RUN_DIR+'/sing-box-c.log')?.size || 0;
+		let test = fetch({type:'http',tag:'tide',server:'127.0.0.1',server_port:port});
+		state = running();
+		if (!state.running || test.error)
+			state.error = reason(tail('sing-box-c',offset),test.error || 'start');
+		else state.ms = test.ms;
+		return state;
+	}
+	if (op != 'stop' && op != 'start') return {error:'unsupported'};
+	if (state.running == (op == 'start')) return state;
+	if (state.server || (op == 'start' && get('server','enabled') == '1')) return {error:'server'};
+	if (op == 'stop') {
+		system('/etc/init.d/homeproxy stop >/dev/null 2>&1');
+		sleep(350);
+		state = running();
+		if (state.running) state.error = 'stop';
+		return state;
+	}
+	if (system('test -z "$(uci -q changes homeproxy)"')) return {error:'save'};
+	let custom = get('config','routing_mode') == 'custom';
+	let id = custom ? get('routing','default_outbound') : get('config','main_node');
+	if (!id || id == 'nil') return {error:'node'};
+	// Do not redirect LAN traffic to a known broken main node.
+	let test = (custom || id == 'urltest') ? {error:'unsupported'} : probe(id);
+	if (test.error && test.error != 'unsupported') return {error:test.error,preflight:true};
+	let offset = fs.stat(RUN_DIR+'/homeproxy.log')?.size || 0;
+	let rc = system('/etc/init.d/homeproxy start >/dev/null 2>&1');
+	sleep(1200);
+	state = running();
+	if (!state.running || rc) state.error = reason(tail('homeproxy',offset),reason(tail('sing-box-c',0),'start'));
+	else state.ms = test.ms;
+	return state;
+}
+try { print(sprintf('%J',main())); }
+catch (e) { print('{"error":"failed"}'); }

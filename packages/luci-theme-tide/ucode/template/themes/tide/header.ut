@@ -1,0 +1,141 @@
+{#
+ Tide adaptation: original navigation layout and decorative status banner.
+ Copyright 2008 Steven Barth <steven@midlink.org>
+ Copyright 2012 David Menting <david@nut-bolt.nl>
+ Copyright 2008-2022 Jo-Philipp Wich <jo@mein.io>
+ Licensed to the public under the Apache License 2.0.
+-#}
+
+{%
+	import { getuid, getspnam } from 'luci.core';
+
+	import { access } from 'fs';
+	import { cursor } from 'uci';
+
+	// Optional Tiny Plus settings. Never pass the complete config to the browser.
+	let mode = 'normal', logo, favicon = media + '/wave.svg';
+	try {
+		if (access('/etc/config/argon')) {
+			const m = cursor().get_first('argon', 'global', 'mode');
+			if (m == 'light' || m == 'dark') mode = m;
+		}
+		if (access('/www/luci-static/argon/branding/current.json')) {
+			const brand = ubus.call('luci.argon_branding', 'get');
+			const valid = name => type(name) == 'string' && match(name, /^image-[0-9a-f]{64}[.]png$/);
+			if (valid(brand?.logo)) logo = '/luci-static/argon/branding/' + brand.logo;
+			if (valid(brand?.favicon)) favicon = '/luci-static/argon/branding/' + brand.favicon;
+		}
+	} catch (e) {}
+
+	const route = length(ctx.path) > length(ctx.request_path) ? ctx.path : ctx.request_path;
+	const boardinfo = ubus.call('system', 'board') ?? {};
+
+	http.prepare_content('text/html; charset=UTF-8');
+-%}
+
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}" data-mode="{{ mode }}">
+	<head>
+		<meta charset="utf-8">
+		<title>{{ striptags(`${boardinfo.hostname ?? '?'}${dispatched?.title ? ` | ${_(dispatched.title)}` : ''}`) }}</title>
+		<script src="{{ media }}/appearance.js"></script>
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="darkreader-lock">
+		<link rel="stylesheet" href="/luci-static/bootstrap/cascade.css">
+		<link rel="stylesheet" media="only screen and (max-device-width: 854px)" href="/luci-static/bootstrap/mobile.css" />
+		{% if (!blank_page): %}
+		<link rel="stylesheet" href="{{ media }}/cascade.css">
+		<script defer src="{{ media }}/changes.js"></script>
+		{% endif %}
+		<link rel="icon" href="{{ favicon }}" sizes="any">
+		{% if (logo): %}
+		<style>html[data-darkmode] body header.tide .brand::before,html[data-darkmode] body #harbor header strong::before{background-image:url("{{ logo }}")}</style>
+		{% endif %}
+		{% if (node?.css): %}
+		<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
+		{% endif %}
+		{% if (css): %}
+		<style title="text/css">{{ css }}</style>
+		{% endif %}
+		{% if (!tide_login): %}
+		<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
+		<script src="{{ resource }}/cbi.js"></script>
+		{% endif %}
+	</head>
+
+	<body class="lang_{{ dispatcher.lang }} {{ entityencode(striptags(node?.title ?? ''), true) }}" data-page="{{ entityencode(join('-', route), true) }}">
+		{% if (!blank_page): %}
+		<header class="tide">
+			<a class="brand" href="/">{{ striptags(boardinfo.hostname ?? '?') }}</a>
+			<ul class="nav" id="topmenu" style="display:none"></ul>
+			<div class="tide-tools">
+				<button type="button" id="tide-mode" aria-label="切换明暗" hidden></button>
+				<div id="indicators" class="pull-right"></div>
+			</div>
+		</header>
+
+
+		<div id="maincontent" class="container">
+			{% if (getuid() == 0 && getspnam('root')?.pwdp === ''): %}
+				<div class="alert-message warning">
+					<h4>{{ _('No password set!') }}</h4>
+					<p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>
+					{% if (dispatcher.lookup("admin/system/admin")): %}
+					  <div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/admin") }}">{{ _('Go to password configuration...') }}</a></div>
+					{% endif %}
+				</div>
+			{% endif %}
+
+			{% if (boardinfo.rootfs_type == "initramfs"): %}
+				<div class="alert-message warning">
+					<h4>{{ _('System running in recovery (initramfs) mode.') }}</h4>
+					<p>{{ _('No changes to settings will be stored and are lost after rebooting. This mode should only be used to install a firmware upgrade') }}</p>
+					{% if (dispatcher.lookup("admin/system/flash")): %}
+					  <div class="right"><a class="btn" href="{{ dispatcher.build_url("admin/system/flash") }}">{{ _('Go to firmware upgrade...') }}</a></div>
+					{% endif %}
+				</div>
+			{% endif %}
+
+			<noscript>
+				<div class="alert-message warning">
+					<h4>{{ _('JavaScript required!') }}</h4>
+					<p>{{ _('You must enable JavaScript in your browser or LuCI will not work properly.') }}</p>
+				</div>
+			</noscript>
+
+		{% if (join('-', route) == 'admin-system-argon-config'): %}
+			<div class="tide-look"><strong>Tide 登录外观</strong><a href="#cbi-filelist">管理背景</a></div>
+		{% elif (join('-', route) == 'admin-system-system' && access('/etc/config/argon') && dispatcher.lookup("admin/system/argon-config")?.node?.satisfied): %}
+			<div class="tide-look"><a href="{{ dispatcher.build_url("admin/system/argon-config") }}">登录外观 ›</a></div>
+		{% endif %}
+		{% const overview = join('-', route) == 'admin-status-overview' || join('-', route) == 'admin-status' %}
+		{% if (overview && http.getenv('QUERY_STRING') == 'tide_native=1'): %}
+			<section id="tide-native">
+				<a href="{{ dispatcher.build_url('admin/status/overview') }}">‹ 返回网络概览</a>
+				<h2>端口与系统详情</h2>
+				<div role="status"><span>LuCI 暂未返回可显示的状态信息。</span> <a href="?tide_native=1">重新加载</a></div>
+			</section>
+		{% elif (overview): %}
+			<link rel="stylesheet" href="{{ media }}/deck.css">
+			<div id="tide" data-model="{{ entityencode(boardinfo.model ?? boardinfo.hostname ?? 'OpenWrt', true) }}" data-peer="{{ entityencode(http.getenv('REMOTE_ADDR') ?? '', true) }}">
+				<div role="status" class="native">正在加载网络概览… <a href="?tide_native=1">仅看 LuCI 原生概览</a></div>
+			</div>
+			<script defer src="{{ media }}/wifi.js"></script>
+			<script defer src="{{ media }}/dashboard.js"></script>
+			<script defer src="{{ media }}/read.js"></script>
+		{% endif %}
+		{% if (join('-', route) == 'admin-services-homeproxy-client' || join('-', route) == 'admin-services-homeproxy' || join('-', route) == 'admin-network-dns' || join('-', route) == 'admin-network-wireless' || (route[0] == 'admin' && route[1] == 'services' && route[2] == 'homeproxy')): %}
+			<link rel="stylesheet" href="{{ media }}/quick.css">
+			<section id="tide-quick" data-type="{{ join('-', route) == 'admin-network-dns' ? 'dns' : (route[2] == 'wireless' ? 'wifi' : (route[3] && route[3] != 'client' ? 'sub' : 'proxy')) }}" hidden></section>
+			<script defer src="{{ media }}/kit.js"></script>
+			{% if (route[2] != 'wireless'): %}
+				<script defer src="{{ media }}/quick.js"></script>
+			{% endif %}
+		{% endif %}
+		{% if (join('-', route) == 'admin-network-network'): %}
+			<link rel="stylesheet" href="{{ media }}/lan.css">
+			<section id="tide-lan" hidden></section>
+			<script defer src="{{ media }}/lan.js"></script>
+		{% endif %}
+			<div id="tabmenu" style="display:none"></div>
+		{% endif %}

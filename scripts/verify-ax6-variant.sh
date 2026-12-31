@@ -38,9 +38,14 @@ if [[ "$stage" == config ]]; then
   for opt in CONFIG_TARGET_qualcommax_ipq807x_DEVICE_redmi_ax6=y CONFIG_TARGET_MULTI_PROFILE=y; do
     if grep -Fqx "$opt" "$file"; then echo "ERROR: forbidden: $opt" >&2; exit 1; fi
   done
+  if [[ "$variant" == tiny-plus ]]; then
+    req 'CONFIG_PACKAGE_luci-theme-tide=m'
+  elif grep -Fqx 'CONFIG_PACKAGE_luci-theme-tide=m' "$file"; then
+    echo 'ERROR: the Tide APK is built only with Tiny Plus' >&2; exit 1
+  fi
 fi
 for pkg in sing-box xray-core luci-app-ssr-plus kmod-qca-nss-drv-64 \
-           qca-nss-ecm kmod-shortcut-fe luci-app-turboacc; do
+           qca-nss-ecm kmod-shortcut-fe luci-app-turboacc luci-theme-tide tide-kit; do
   if has "$pkg"; then echo "ERROR: prohibited package $pkg in $variant" >&2; exit 1; fi
 done
 
@@ -58,11 +63,25 @@ fi
 
 proxy_packages=(luci-app-homeproxy luci-i18n-homeproxy-zh-cn sing-box-tiny kmod-nft-tproxy)
 if [[ "$variant" == tiny-plus ]]; then
+  # Check built-ins after defconfig and the actual contents after packaging.
+  if ! has dnsmasq-full || ! has nftables-json || has dnsmasq || has dnsmasq-dhcpv6; then
+    echo "ERROR: Tiny Plus requires only dnsmasq-full and its nftables-json backend" >&2
+    exit 1
+  fi
+  if [[ "$stage" == config ]]; then
+    req CONFIG_PACKAGE_dnsmasq_full_nftset=y
+    req CONFIG_PACKAGE_dnsmasq_full_dhcp=y
+    if grep -Eq '^CONFIG_PACKAGE_(dnsmasq(-dhcpv6)?=m|dnsmasq_full_(conntrack|ipset|dnssec|dhcpv6|auth)=[my])$' "$file"; then
+      echo "ERROR: extra dnsmasq variant or feature in Tiny Plus" >&2
+      exit 1
+    fi
+  fi
   for pkg in "${proxy_packages[@]}"; do
     if ! has "$pkg"; then echo "ERROR: Tiny Plus requires $pkg" >&2; exit 1; fi
   done
 else
   forbidden=(
+    dnsmasq-full
     "${proxy_packages[@]}" shadowsocks-rust-sslocal shadowsocks-rust-ssserver
     v2ray-plugin trojan dns2socks dns2tcp
     luci-app-passwall luci-app-passwall2 luci-app-openclash
