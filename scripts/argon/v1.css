@@ -1,0 +1,113 @@
+/* AX6 · 01 湖青. Only the authenticated Argon shell and its standard controls. */
+@supports (color: light-dark(black,white)) {
+body.logged-in {
+  --ax-accent:light-dark(#067c70,#55dac6);
+  --ax-rule:light-dark(#dfe9e8,#364443);
+  --background-color:light-dark(#f0f6f5,#111c1e);
+  --surface-color:light-dark(#fff,#1c292b);
+  --text-strong:light-dark(#163332,#edfffb);
+  --text-color:light-dark(#4a6464,#bdd1d0);
+  --row-color:var(--surface-color);
+  --row-alt:light-dark(#f7fbfa,#202e31);
+  --border-subtle:var(--ax-rule);
+  --section-shadow:0 2px 6px #12342606;
+  --radius-card:18px;
+  --radius-control:9px;
+  --progress-fill:var(--ax-accent);
+  --progress-bg:light-dark(#e6f1ef,#30403e);
+  --header-bg:transparent;
+  --link-color:var(--ax-accent);
+  --font-family-sans-serif:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  background-color:var(--background-color);
+  font-family:var(--font-family-sans-serif);
+  color:var(--text-color);
+  font-variant-numeric:tabular-nums;
+}
+body.logged-in #mainmenu {
+  --menu-color:#bdd7d4;
+  --sidebar-brand-color:#fff;
+  --link-color:#58d8be;
+  --primary:#176358;
+  --accent-text:#f6fffc;
+  background:linear-gradient(165deg,#102f32,#102528 65%,#163e3d);
+  box-shadow:none;
+}
+:where(body.logged-in) #mainmenu .sidenav-header .brand {
+  font:700 1.42rem system-ui,sans-serif;
+  letter-spacing:-.04em;
+  margin:0 1rem;
+  text-align:start;
+}
+:where(body.logged-in) #mainmenu .sidenav-header .brand::before {
+  content:"";
+  display:inline-block;
+  width:1.2rem;
+  height:1.2rem;
+  vertical-align:-.06em;
+  margin-inline-end:.65rem;
+  background:linear-gradient(135deg,#89fbd8,#22bba3);
+  border-radius:65% 18% 65% 18%;
+}
+:where(body.logged-in) #mainmenu .nav > li > a:first-child{margin:.3rem .8rem;border-radius:10px;padding-block:.86rem;font-size:.95rem}
+:where(body.logged-in) #mainmenu .nav .slide-menu li a{padding:.54rem .6rem;font-size:.89rem}
+:where(body.logged-in) #mainmenu .nav .slide-menu li.active a{color:#72ead3;font-weight:650}
+:where(body.logged-in) #mainmenu .nav li.slide .slide-menu .active::after{width:3px;top:22%;height:56%;border-radius:3px}
+:where(body.logged-in) #mainmenu .nav .menu-icon[data-icon]{color:inherit}
+.logged-in header.bg-primary{color:var(--text-strong)}
+.logged-in header .fill .flex1 .brand,.logged-in header .fill .flex1 .showSide{color:inherit;font-family:inherit}
+.logged-in header .fill .status span[data-style=active]{background:light-dark(#d9efe8,#1d433e);color:var(--ax-accent);box-shadow:none;border-radius:30px}
+.logged-in header .status span[data-style=active]::before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:100%;margin-right:7px}
+.logged-in #view .cbi-section:not(.cbi-section .cbi-section){border:1px solid var(--ax-rule)}
+.logged-in #view .cbi-title h3{border-radius:var(--radius-card) var(--radius-card) 0 0;padding:.85rem 1.25rem;font-size:1.06rem;color:var(--text-strong);margin:0;border-bottom:1px solid var(--ax-rule)}
+.logged-in #view .cbi-title h3::before{content:"";width:4px;height:1em;background:var(--ax-accent);border-radius:5px}
+.logged-in #view .cbi-title h3 .label{margin-inline-start:auto;color:var(--ax-accent)!important}
+.logged-in #view .cbi-progressbar>div{background:linear-gradient(90deg,#087c73,#29c6a4)}
+.logged-in #view .cbi-progressbar::after{text-align:start;margin-top:3px}
+.logged-in #view .cbi-value:focus-within{background:light-dark(#f3faf8,#193335)}
+.logged-in #view .cbi-tabmenu .cbi-tab a{color:var(--ax-accent)}
+.logged-in #view .cbi-page-actions .cbi-button-apply:not(:disabled){--accent-text:white;background:#087567;color:white}
+.logged-in:is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in .td{font-size:.91rem;padding-block:.74rem}
+.logged-in:is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in .td:nth-child(2){color:var(--text-strong);font-weight:500;overflow-wrap:anywhere}
+@media(min-width:1100px){
+  .logged-in #mainmenu{--sidebar-width:15rem}
+  .logged-in{--page-gutter:2rem}
+  body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) :is(#view,#view>div:first-child):has(>.cbi-section.fade-in){
+    display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1.1rem!important;
+  }
+  body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .cbi-section.fade-in{
+    grid-column:1/-1;margin:0;min-width:0;
+  }
+  body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .cbi-section.fade-in:first-child:has(+ .cbi-section .cbi-progressbar){
+    grid-column:1;grid-row:span 2;
+  }
+  body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .cbi-section.fade-in:nth-child(-n+3):not(:first-child):has(.cbi-progressbar){grid-column:2}
+}
+@media(max-width:768px){
+  :where(body.logged-in) #mainmenu .nav .slide-menu li a{padding-block:.78rem}
+  .logged-in #view .cbi-page-actions .btn{min-height:44px}
+  .logged-in #view .cbi-title h3{padding:.6rem .8rem}
+}
+}
+@supports (color:light-dark(black,white)){
+.logged-in #view .cbi-map .cbi-tabmenu{padding-block:.8rem;border-block-end:1px solid var(--ax-rule);margin-bottom:1rem}
+.logged-in #view .cbi-map .cbi-tabmenu li{border-radius:9px;background:transparent;border-color:transparent}
+.logged-in #view .cbi-map .cbi-tabmenu li.cbi-tab{background:light-dark(#def4ec,#254742);font-weight:650}
+.logged-in #view .cbi-map .cbi-section-node>.cbi-value:last-child{margin-bottom:1rem}
+.logged-in #view .cbi-page-actions .btn{border-color:transparent;padding-inline:1.15rem}
+.logged-in #view .cbi-page-actions .cbi-button-save:not(:disabled){--accent-text:var(--ax-accent);background:light-dark(#d5eae7,#2d4948);color:var(--ax-accent)}
+.logged-in #view .argon-port-grid{--iface-head-bg:light-dark(#e8f4f1,#223e3b);--iface-head-text:var(--ax-accent);--iface-bg:var(--row-alt)}
+@media(max-width:768px){
+ .logged-in:is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in .td[width="33%"]{width:30%!important;min-width:0;padding-inline:.8rem}
+ .logged-in #view .cbi-map .cbi-tabmenu{flex-wrap:wrap;gap:3px;padding-inline:8px}
+ .logged-in #view .cbi-map .cbi-tabmenu li a{padding-inline:.55rem}
+ .logged-in #view .cbi-page-actions .btn{padding-inline:.8rem}
+}
+}
+body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in .td[width="33%"] + .td:last-child{width:67%}
+.logged-in #view .cbi-title h3{border-end-start-radius:0;border-end-end-radius:0}
+@media(max-width:1099px){.logged-in #view .cbi-section.fade-in+.cbi-section.fade-in{margin-block-start:12px}}
+
+@media(max-width:768px){
+ body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in .tr>.td[width="33%"]{flex:0 0 30%;min-width:0;padding-inline:.8rem}
+ body:where(.logged-in):is([data-page="admin-status"],[data-page="admin-status-overview"]) #view .fade-in .tr>.td[width="33%"]+.td:last-child{flex:1 1 65%;min-width:0;padding-inline:.8rem}
+}

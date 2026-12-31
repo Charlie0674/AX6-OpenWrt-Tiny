@@ -124,6 +124,32 @@ uci commit dhcp
 
 推荐在 **Ubuntu 24.04** 上使用 [GitHub Actions](.github/workflows/release-variants.yml) 编译。工作流分别构建 Tiny 与 Tiny Plus，并检查实际安装包清单、源码版本、镜像结构、SHA256 和 28 MiB Factory UBI 体积限制。
 
+### 可选的 Argon 外观
+
+Tiny 和 Tiny Plus 默认保留原版 Argon。要改变配色和布局，在下面的编译步骤中将准备源码的命令替换为以下命令，选择一种外观。
+
+```bash
+AX6_ARGON_STYLE=v1 bash ../scripts/prepare-ppe-tiny.sh
+```
+
+| 选项 | 外观 |
+| --- | --- |
+| `original`（默认） | 上游原版 |
+| `v1` 湖青 | 深青侧栏，宽屏并排显示系统和资源信息 |
+| `v2` 星夜 | 紫色强调色，宽屏分列显示系统参数 |
+| `v3` 晨光 | 暖色面板，加大手机端表单控件 |
+
+每次构建只应用一套 CSS，沿用 Argon 的明暗切换。只对登录后的页面生效，建议使用支持 `light-dark()`、`:has()` 和 CSS 嵌套的现代浏览器。此选项不添加运行时选择器，也不改变其他主题。已有的 GitHub Actions 构建仍使用原版。
+
+在已准备好的 `ppe-source` 目录中，编译前可以直接切换或还原。再次导入上游源码后，如需自定义外观，请重新指定选项。
+
+```bash
+python3 ../scripts/argon/apply.py package/ax6-luci/luci-theme-argon v2
+python3 ../scripts/argon/apply.py package/ax6-luci/luci-theme-argon original
+```
+
+### 本地编译
+
 本地构建 Tiny Plus 的核心步骤：
 
 ```bash

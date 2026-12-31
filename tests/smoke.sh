@@ -3,6 +3,7 @@
 set -Eeuo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 bash -n "$repo"/scripts/*.sh "$repo/tests/smoke.sh"
+python3 -B "$repo/tests/argon.py"
 python3 -m py_compile "$repo/scripts/check-stock-image.py"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
